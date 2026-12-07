@@ -5,8 +5,9 @@ import { wedding } from "@/content/wedding";
  * The preview card shown when the invitation is shared — on WhatsApp (how most
  * guests will receive it), in search results, and anywhere else a link unfurls.
  *
- * Drawn here rather than pointed at a photo on purpose: `cover.jpg` is still a
- * placeholder slot, and a link preview that 404s looks broken. It follows the
+ * Drawn here rather than cropped from a photo on purpose: it has to stay legible
+ * as a small WhatsApp thumbnail, where a wide couple shot becomes a smudge, and
+ * it never breaks if a photo is swapped out. It follows the
  * site's palette — near-black card, sage rule, white type — so the preview and
  * the invitation read as one piece. Next serves it at /opengraph-image and
  * wires up the og:image tags itself, overriding `openGraph.images` in layout.

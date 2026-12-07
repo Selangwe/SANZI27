@@ -60,16 +60,23 @@ in one at a time.
 
 ### Photos (`public/images/`)
 
-| File                                     | Section                      | Suggested shape  |
-| ---------------------------------------- | ---------------------------- | ---------------- |
-| `cover.jpg`                              | 1 · Cinematic cover          | portrait, ≥1600px tall |
-| `families.jpg`                           | 2 · With Our Families (arch) | 3:4              |
-| `story.jpg`                              | 4 · Their Story              | 4:5              |
-| `party/member-1.jpg` … `member-6.jpg`    | 6 · Wedding Party (circle)   | 1:1, face centred |
+| File                        | Section                          | Shape              | In place    |
+| --------------------------- | -------------------------------- | ------------------ | ----------- |
+| `cover.jpg`                 | 1 · Cinematic cover              | wide or tall       | ✅          |
+| `families.jpg`              | 2 · With Our Families (arch)     | 3:4, faces centred | ✅          |
+| `story-1.jpg` … `story-4.jpg` | 4 · Our Journey, one per chapter | 4:5                | ✅          |
+| `party/member-1.jpg` … `-6`   | 6 · Wedding Party (circle)       | 1:1, face centred  | section off |
+
+Photos here are already cropped to the shape their slot renders at and
+re-encoded with mozjpeg, so `next/image` only has to resize them. Replace a file
+with the same name to swap a photo; a missing one shows a labelled placeholder.
+
+The wedding party section is switched off (`sections.weddingParty`) and still
+carries placeholder names, so no `party/` files are needed. Turning it on means
+supplying six real names, roles and square headshots, then flipping that flag.
 
 The guests' photo gallery needs no files here — those photos are uploaded by
-guests and served from Cloudinary (see below). To add or remove wedding party
-members, edit the array in `wedding.ts`; the layout adapts to the count.
+guests and served from Cloudinary (see below).
 
 ### Envelope (`public/envelope/`)
 
@@ -270,6 +277,14 @@ directly in their calendar app. A Google Calendar link is also shown.
 | `/sitemap.xml`    | The invitation and `/stay`, from `src/app/sitemap.ts`                 |
 | `/robots.txt`     | Allows crawling, hides `/api/`, points at the sitemap                 |
 | `/opengraph-image`| The 1200×630 preview card shown when the link is shared on WhatsApp   |
+
+Each page also carries its own canonical URL, Open Graph tags and JSON-LD
+structured data (`src/lib/schema.ts`: the wedding as an `Event` with every
+celebration as a `subEvent`, and the hotels on `/stay`). HSTS and the other
+security headers are set in `next.config.ts`.
+
+**Full checklist, plus the two steps that need your own Google account:**
+[`docs/SEO.md`](docs/SEO.md).
 
 To submit the sitemap in **Google Search Console**: pick the
 `https://www.sanzi27.uk` property (or a DNS-verified *Domain* property, which

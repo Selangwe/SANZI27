@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Cormorant_Garamond, Instrument_Serif, Jost, Pinyon_Script } from "next/font/google";
 import { wedding } from "@/content/wedding";
-import { indexable, siteUrl } from "@/lib/site";
+import { googleSiteVerification, indexable, siteUrl } from "@/lib/site";
 import "./globals.css";
 
 const cormorant = Cormorant_Garamond({
@@ -51,13 +51,21 @@ export const metadata: Metadata = {
     url: "/",
     siteName: wedding.couple.weddingName,
   },
-  alternates: { canonical: "/" },
   // Indexable so the sitemap submitted to Google Search Console does something;
   // set NEXT_PUBLIC_NOINDEX=1 on preview deployments to keep those out of search.
   robots: indexable
-    ? { index: true, follow: true }
+    ? { index: true, follow: true, googleBot: { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1 } }
     : { index: false, follow: false },
+  // Google Search Console: paste the HTML-tag token into
+  // NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION and redeploy, then press Verify.
+  ...(googleSiteVerification ? { verification: { google: googleSiteVerification } } : {}),
 };
+
+/**
+ * Canonical URLs are set per page (app/page.tsx and app/stay/page.tsx), not
+ * here: a canonical in the root layout is inherited by every route, which
+ * would tell Google that /stay is a duplicate of the home page.
+ */
 
 export const viewport: Viewport = {
   themeColor: "#f6f7f4",

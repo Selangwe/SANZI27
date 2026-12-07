@@ -16,3 +16,13 @@ export const siteUrl =
  * NEXT_PUBLIC_NOINDEX=1 on preview deployments to keep them out of search.
  */
 export const indexable = process.env.NEXT_PUBLIC_NOINDEX !== "1";
+
+/**
+ * Google Search Console's HTML-tag verification token — the `content` value of
+ * the <meta name="google-site-verification"> snippet it offers. Set it as
+ * NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION in Vercel and redeploy before pressing
+ * Verify. Left empty, no verification tag is emitted at all, which is tidier
+ * than shipping a dead one.
+ */
+export const googleSiteVerification =
+  process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION?.trim() || "";
