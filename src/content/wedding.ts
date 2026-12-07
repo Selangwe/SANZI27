@@ -209,7 +209,7 @@ export const wedding = {
       },
       {
         title: "The Proposal",
-        image: { src: "/images/story-2.jpg", alt: "The proposal on the Thames", label: "The Proposal photo" },
+        image: { src: "/images/story-2.jpg", alt: "Arnold kissing Sandra on the cheek", label: "The Proposal photo" },
         paragraphs: [
           "Then came that magical day, gliding along the Thames beneath London’s skyline. As we sailed past, the London Eye stood tall and radiant beside us — and just as its great wheel turned open and wide, as if unfolding to welcome our new chapter — London Bridge itself lifted before us, making way for our future.",
           "In that breath-taking moment, with the city glowing all around us, the gentle notes of a pianist filling the air, and our dearest friends cheering with happy tears — he got down on one knee. Beneath the turning Eye, beneath the opening bridge, he asked me to be his wife.",
@@ -221,7 +221,7 @@ export const wedding = {
       },
       {
         title: "How He Changed My Engagement Ring",
-        image: { src: "/images/story-3.jpg", alt: "The two rings", label: "The Rings photo" },
+        image: { src: "/images/story-3.jpg", alt: "Sandra seated with Arnold standing behind her", label: "The Rings photo" },
         paragraphs: [
           "As we stepped into planning our wedding, my heart began to dream of something more — something bright and new, fitting for the fresh, beautiful life we were about to build together. Like a bride stepping into her forever, I found myself longing for a ring as radiant as the love we had grown into.",
           "And so, he gave me the most wonderful surprise: a new ring, breathtaking beyond anything I could have imagined. Diamonds catching the light like stars fallen to earth — sparkling, brilliant, enchanting — the most beautiful ring my eyes had ever beheld.",
@@ -232,7 +232,7 @@ export const wedding = {
       },
       {
         title: "The Next Chapter",
-        image: { src: "/images/story-4.jpg", alt: "Sandra and Arnold, hand in hand", label: "The Next Chapter photo" },
+        image: { src: "/images/story-4.jpg", alt: "Sandra and Arnold in traditional Cameroonian dress", label: "The Next Chapter photo" },
         paragraphs: [
           "And now, this is our next chapter — the one we have been dreaming of.",
           "Hand in hand, we stand at the threshold of our forever. We have laughed, we have hoped, we have chosen each other again and again — and now we are ready to vow our lives as one. Not just for the magical moments, but for all the days ahead: waking side by side, building our dreams, sharing kindness, and watching our love grow stronger with every passing year.",
