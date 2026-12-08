@@ -31,7 +31,7 @@ export type ProgrammePart = {
   note?: { label: string; detail: string };
   itemsLabel?: string;
   items: {
-    /** Left off when the hour is not settled yet, as for the BBQ */
+    /** Left off when the hour is not settled yet */
     time?: string;
     label: string;
     icon:
@@ -209,7 +209,7 @@ export const wedding = {
       },
       {
         title: "The Proposal",
-        image: { src: "/images/story-2.jpg", alt: "Arnold kissing Sandra on the cheek", label: "The Proposal photo" },
+        image: { src: "/images/story-2.jpg", alt: "Arnold on one knee with the ring, proposing to Sandra by the sea", label: "The Proposal photo" },
         paragraphs: [
           "Then came that magical day, gliding along the Thames beneath London’s skyline. As we sailed past, the London Eye stood tall and radiant beside us — and just as its great wheel turned open and wide, as if unfolding to welcome our new chapter — London Bridge itself lifted before us, making way for our future.",
           "In that breath-taking moment, with the city glowing all around us, the gentle notes of a pianist filling the air, and our dearest friends cheering with happy tears — he got down on one knee. Beneath the turning Eye, beneath the opening bridge, he asked me to be his wife.",
@@ -347,8 +347,8 @@ export const wedding = {
                 id: "bbq",
                 name: "BBQ & Live Band Music",
                 venue: "Sokoto Aminatou Square",
-                time: "",
-                start: "",
+                time: "2:00 PM",
+                start: "2027-02-21T14:00:00+01:00",
                 end: "",
                 mapsQuery: "Sokoto Aminatou Square, Limbe, Cameroon",
                 colours: "All white party",
@@ -440,10 +440,9 @@ export const wedding = {
             title: "BBQ & Live Band",
             date: "Sunday, 21 February 2027",
             place: "Sokoto Aminatou Square, Limbe",
-            note: { label: "Exact times to be confirmed", detail: "The couple will share them closer to the wedding" },
             items: [
-              { label: "Barbecue", icon: "grill" },
-              { label: "Live Band Music", icon: "band" },
+              { time: "2:00 PM", label: "Barbecue", icon: "grill" },
+              { time: "2:00 PM", label: "Live Band Music", icon: "band" },
             ],
           },
         ],
