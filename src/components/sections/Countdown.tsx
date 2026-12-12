@@ -111,7 +111,7 @@ function Timer({ target }: { target: string }) {
         };
 
   if (diff === 0) {
-    return <p className="font-script text-5xl text-ink">Today&apos;s the day!</p>;
+    return <p className="names text-5xl text-ink">Today&apos;s the day!</p>;
   }
 
   return (

@@ -10,7 +10,7 @@ export function Footer() {
     <footer className="paper border-t border-sand px-6 pb-[max(4rem,env(safe-area-inset-bottom))] pt-20 text-center">
       <Reveal className="flex flex-col items-center">
         <p className="font-display text-lg italic text-stone">{footer.closing}</p>
-        <p className="mt-2 flex flex-col items-center font-script text-6xl leading-tight text-ink sm:flex-row sm:gap-4">
+        <p className="mt-2 flex flex-col items-center names text-6xl leading-tight text-ink sm:flex-row sm:gap-4">
           <span>{couple.partnerOne.firstName}</span>
           <span className="font-display text-3xl italic text-gold">&amp;</span>
           <span>{couple.partnerTwo.firstName}</span>

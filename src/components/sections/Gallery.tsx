@@ -130,7 +130,7 @@ export function Gallery() {
       <div className="mx-auto w-full max-w-5xl">
         <SectionHeading title={gallery.heading} />
         <Reveal className="mx-auto mt-6 max-w-lg text-center">
-          <p className="font-display text-lg italic leading-relaxed text-stone">{gallery.intro}</p>
+          <p className="font-display text-lg italic leading-relaxed text-stone">{gallery.subtitle}</p>
         </Reveal>
 
         {/* Camera button, and the name attached to whatever this guest adds */}

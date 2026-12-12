@@ -74,7 +74,7 @@ function Cover({ revealed }: { revealed: boolean }) {
           <p key="d" className="font-display text-xl italic text-ivory/85">
             {wedding.event.shortDate}
           </p>,
-          <h1 key="n" className="mt-6 font-script text-[4.2rem] leading-[0.95] sm:text-8xl">
+          <h1 key="n" className="mt-6 names text-[4.2rem] leading-[0.95] sm:text-8xl">
             {partnerOne.firstName}
             <span className="mx-3 block font-display text-3xl italic text-gold-soft sm:inline sm:text-5xl">&amp;</span>
             {partnerTwo.firstName}

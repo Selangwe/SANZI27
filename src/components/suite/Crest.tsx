@@ -95,7 +95,8 @@ export function Crest({
           x="100"
           y={letter.length > 1 ? 80 : 83}
           textAnchor="middle"
-          fontFamily="var(--font-pinyon), 'Pinyon Script', cursive"
+          fontFamily="var(--font-playfair), 'Playfair Display', Georgia, serif"
+          fontStyle="italic"
           fontSize={letter.length > 1 ? 27 : 38}
           stroke="none"
           fill={`url(#${gold})`}

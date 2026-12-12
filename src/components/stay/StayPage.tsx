@@ -71,7 +71,7 @@ function AreaBlock({ area }: { area: Area }) {
   return (
     <section aria-labelledby={`stay-${area.city}`}>
       <Reveal className="text-center">
-        <h2 id={`stay-${area.city}`} className="font-script text-6xl leading-none text-ink">
+        <h2 id={`stay-${area.city}`} className="names text-6xl leading-none text-ink">
           {area.city}
         </h2>
         <p className="mt-3 text-[0.66rem] font-medium uppercase tracking-[0.24em] text-gold">{area.when}</p>

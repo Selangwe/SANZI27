@@ -71,7 +71,7 @@ export function Rsvp() {
         <AnimatePresence mode="wait">
           {saved ? (
             <motion.div key="done" {...fade} className="card px-6 py-12 text-center">
-              <p className="font-script text-5xl text-ink">Thank you{saved.name ? `, ${saved.name.split(" ")[0]}` : ""}</p>
+              <p className="names text-5xl text-ink">Thank you{saved.name ? `, ${saved.name.split(" ")[0]}` : ""}</p>
               <p className="mt-4 font-display text-lg italic text-stone">
                 {saved.choice === "accept" ? rsvp.thankYouAccept : rsvp.thankYouDecline}
               </p>

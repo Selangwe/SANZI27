@@ -76,7 +76,7 @@ export function Gifts() {
         </a>
 
         <p className="mx-auto mt-5 max-w-sm text-xs leading-relaxed text-taupe">{gifts.note}</p>
-        <p className="mt-6 font-script text-3xl text-gold">{gifts.thankYou}</p>
+        <p className="mt-6 names text-3xl text-gold">{gifts.thankYou}</p>
       </Reveal>
     </Section>
   );

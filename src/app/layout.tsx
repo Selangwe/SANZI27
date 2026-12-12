@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Cormorant_Garamond, Instrument_Serif, Jost, Pinyon_Script } from "next/font/google";
+import { Cormorant_Garamond, Instrument_Serif, Jost, Playfair_Display } from "next/font/google";
 import { wedding } from "@/content/wedding";
 import { googleSiteVerification, indexable, siteUrl } from "@/lib/site";
 import "./globals.css";
@@ -20,10 +20,19 @@ const instrument = Instrument_Serif({
   display: "swap",
 });
 
-const pinyon = Pinyon_Script({
+/**
+ * The couple's names, and every line that carries their voice.
+ *
+ * This was Pinyon Script, a calligraphic face whose hairlines all but vanished
+ * at any size — worst of all in gold foil on the near-black card. Playfair
+ * Display at 600 keeps the romance of a high-contrast serif while actually
+ * being readable: see `.names` in globals.css, which sets it everywhere.
+ */
+const playfair = Playfair_Display({
   subsets: ["latin"],
-  weight: "400",
-  variable: "--font-pinyon",
+  weight: ["500", "600", "700"],
+  style: ["normal", "italic"],
+  variable: "--font-playfair",
   display: "swap",
 });
 
@@ -78,7 +87,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html
       lang="en"
-      className={`${cormorant.variable} ${instrument.variable} ${pinyon.variable} ${jost.variable} scroll-locked`}
+      className={`${cormorant.variable} ${instrument.variable} ${playfair.variable} ${jost.variable} scroll-locked`}
     >
       <body>{children}</body>
     </html>

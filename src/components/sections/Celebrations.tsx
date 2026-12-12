@@ -26,7 +26,7 @@ export function Celebrations() {
         {celebrations.cities.map(({ city, days }) => (
           <div key={city}>
             <Reveal className="text-center">
-              <p className="font-script text-6xl leading-none text-ink">{city}</p>
+              <p className="names text-6xl leading-none text-ink">{city}</p>
               <p className="mt-2 text-[0.62rem] uppercase tracking-[0.3em] text-taupe">Cameroon</p>
             </Reveal>
 

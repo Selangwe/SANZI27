@@ -35,7 +35,7 @@
 
   --font-display: var(--font-cormorant), "Cormorant Garamond", Georgia, serif;
   --font-tall: var(--font-instrument), "Instrument Serif", Georgia, serif;
-  --font-script: var(--font-pinyon), "Pinyon Script", cursive;
+  --font-names: var(--font-playfair), "Playfair Display", Georgia, serif;
   --font-sans: var(--font-jost), "Jost", system-ui, sans-serif;
 
   --ease-luxe: cubic-bezier(0.22, 1, 0.36, 1);
@@ -70,6 +70,26 @@
 }
 
 @layer components {
+  /* ── The couple's names ───────────────────────────────────────────────────
+     One class for every place "Sandra & Arnold" is set large, so the name
+     typography is changed in a single spot. Playfair Display at 600 italic:
+     high-contrast and romantic, but with stems heavy enough to read on a
+     photograph, on cream and in gold foil on near-black. */
+  .names {
+    font-family: var(--font-names);
+    font-weight: 600;
+    font-style: italic;
+    letter-spacing: 0.01em;
+  }
+
+  /* Type sitting directly on a photograph: a soft shade so light letters keep
+     their edges over a bright patch of the picture. */
+  .on-photo {
+    text-shadow:
+      0 1px 2px rgba(10, 12, 10, 0.45),
+      0 8px 28px rgba(10, 12, 10, 0.35);
+  }
+
   /* Small spaced capitals used for eyebrows and labels */
   .eyebrow {
     font-family: var(--font-sans);
@@ -353,8 +373,10 @@
     color: var(--ic-ink);
   }
   .ic-name {
-    font-family: var(--font-script);
-    font-size: calc(var(--u) * 8.4);
+    font-family: var(--font-names);
+    font-weight: 600;
+    font-style: italic;
+    font-size: calc(var(--u) * 7.2);
     line-height: 1.1;
     color: var(--ic-gold);
     white-space: nowrap;
@@ -407,8 +429,10 @@
     color: var(--ic-soft);
   }
   .ic-signoff {
-    font-family: var(--font-script);
-    font-size: calc(var(--u) * 4.8);
+    font-family: var(--font-names);
+    font-weight: 600;
+    font-style: italic;
+    font-size: calc(var(--u) * 4.2);
     line-height: 1.1;
     color: var(--ic-gold);
   }
@@ -488,13 +512,17 @@
     text-transform: uppercase;
   }
   .acrylic-script {
-    font-family: var(--font-script);
-    font-size: calc(var(--u) * 9);
+    font-family: var(--font-names);
+    font-weight: 600;
+    font-style: italic;
+    font-size: calc(var(--u) * 7.6);
     line-height: 1.12;
   }
   .acrylic-venue {
-    font-family: var(--font-script);
-    font-size: calc(var(--u) * 5.4);
+    font-family: var(--font-names);
+    font-weight: 600;
+    font-style: italic;
+    font-size: calc(var(--u) * 4.6);
     line-height: 1.2;
   }
 
@@ -505,16 +533,19 @@
   .foil {
     background-image: linear-gradient(
       172deg,
-      #f8e3a3 0%,
-      #e9bf66 28%,
-      #c88d36 50%,
-      #a7681f 62%,
-      #e3b25c 80%,
-      #8c5a1b 100%
+      #fdf3cf 0%,
+      #f3d58c 26%,
+      #e0ae57 48%,
+      #cf9740 62%,
+      #efcb84 80%,
+      #d0a04a 100%
     );
     -webkit-background-clip: text;
     background-clip: text;
     color: transparent;
+    /* background-clip: text drops text-shadow, so the lift under the foil is a
+       filter on the element instead — it keeps the type off the dark acrylic. */
+    filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.55));
   }
 
   /* A band of light that sweeps across the acrylic */

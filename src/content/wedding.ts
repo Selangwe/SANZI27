@@ -175,6 +175,7 @@ export const wedding = {
   /* ── 2. With our families ───────────────────────────────────────────────── */
   families: {
     title: "With our families",
+    subtitle: "Two families, one week of celebrations.",
     intro: "Together with their families",
     image: {
       src: "/images/families.jpg",
@@ -184,6 +185,10 @@ export const wedding = {
   },
 
   /* ── 3. Invitation text ─────────────────────────────────────────────────── */
+  /**
+   * Still the section that follows the families on the page. It stays until the
+   * guide below is built as a real section; see InvitationText.tsx.
+   */
   invitation: {
     heading: "Join us",
     body: [
@@ -192,9 +197,44 @@ export const wedding = {
     ],
   },
 
+  /* ── 3b. The guide: find your way around ────────────────────────────────── */
+  /**
+   * One card per part of the invitation, in the order they appear — and the
+   * same list the bar at the top of the page is built from, so there is one
+   * place to change a label or drop a stop.
+   *
+   *   to    "#section-id" on this page, or a path like "/stay"
+   *   icon  which drawn mark the card carries (see GuideIcon in Guide.tsx)
+   *   needs optional: the wedding.sections flag this stop depends on, so a
+   *         hidden section is not advertised in the guide or the nav bar
+   */
+  guide: {
+    heading: "Find your way around",
+    subtitle: "Everything for the week, in the order it happens. Tap a card to jump straight to it.",
+    navLabel: "Invitation menu",
+    items: [
+      { to: "#families", label: "Our families", detail: "Who is inviting you", icon: "families" },
+      { to: "#story", label: "Our journey", detail: "How we got here, in four chapters", icon: "story" },
+      { to: "#countdown", label: "Save the dates", detail: "The three days to keep free", icon: "calendar" },
+      { to: "#celebrations", label: "The celebrations", detail: "Venues, times and what to wear", icon: "celebration" },
+      { to: "#programme", label: "Programmes", detail: "The running order of each day", icon: "programme" },
+      { to: "#gallery", label: "Photos", detail: "Add the moments you capture with us", icon: "camera", needs: "gallery" },
+      { to: "#rsvp", label: "RSVP", detail: "Reply on WhatsApp in a few taps", icon: "rsvp" },
+      { to: "#gifts", label: "Gifts", detail: "For those who have asked how to give", icon: "gift", needs: "gifts" },
+      { to: "/stay", label: "Where to stay", detail: "Hotels near both cities", icon: "bed" },
+    ] satisfies {
+      to: string;
+      label: string;
+      detail: string;
+      icon: string;
+      needs?: "gallery" | "gifts" | "faq" | "weddingParty";
+    }[],
+  },
+
   /* ── 4. Our story, in chapters ──────────────────────────────────────────── */
   story: {
     heading: "Our Journey",
+    subtitle: "Four chapters, from the first hello to the morning we say I do.",
     chapters: [
       {
         title: "Our Story",
@@ -204,7 +244,6 @@ export const wedding = {
           "We didn’t know then that a chance conversation would become the start of everything. We laughed, we shared dreams, and slowly, beautifully, we became each other’s favourite story.",
           "Through easy days and quiet, gentle ones, through moments that made us smile and times that tested us so hard — we chose each other. We learned that love isn’t just about the perfect moments; it’s about showing up, listening, and holding on, hand in hand.",
           "We’ve grown together, cheered each other on, and built a friendship that turned into a love deeper than we ever imagined. And now, after every step, every laugh, and every quiet promise — we are ready to begin our greatest adventure yet: life together, forever.",
-          "Many of you have been part of our journey, and we would be so honoured to have you witness the day we finally say I do.",
         ],
       },
       {
@@ -216,7 +255,6 @@ export const wedding = {
           "It felt as though the whole world had paused just for us: the tide turning, the light dancing upon the water, and the man I love asking to share every sunrise and every adventure for the rest of our lives.",
           "He slipped a beautiful gold ring upon my finger: charming, warm, full of promise, and a treasure in every way — a little ring of fortunes, marking the beginning of everything. And with all my heart, I said yes.",
           "That moment wasn’t just a proposal — it was the world smiling on us. A promise that as the tide turns and the seasons change, we will walk through every chapter together, hand in hand.",
-          "Now we are ready to begin our greatest adventure yet. It would mean everything to have you there to witness us say I do, and to celebrate the beautiful life we are about to build.",
         ],
       },
       {
@@ -227,7 +265,6 @@ export const wedding = {
           "And so, he gave me the most wonderful surprise: a new ring, breathtaking beyond anything I could have imagined. Diamonds catching the light like stars fallen to earth — sparkling, brilliant, enchanting — the most beautiful ring my eyes had ever beheld.",
           "It is more than a change of gold for diamonds. It is our story, in two precious circles: the first marking how our love began, full of hope and fortune; the second shining bright with all we have become — deeper, stronger, more dazzling than we ever dreamed. One represents our beautiful start; the other, our endless, brilliant future.",
           "Two rings, one love — and a lifetime ahead to make every moment glow as brightly as the diamonds upon my hand.",
-          "Now, we are ready to become husband and wife. It would mean the world to have you by our side as we say I do, and celebrate the forever we are writing, together.",
         ],
       },
       {
@@ -246,12 +283,14 @@ export const wedding = {
   /* ── 5. Countdown ───────────────────────────────────────────────────────── */
   countdown: {
     heading: "Save the dates",
+    subtitle: "Three celebration days in February 2027 — add them all to your calendar in one tap.",
     addToCalendarLabel: "Add all to Calendar",
   },
 
   /* ── 6. The celebrations: where, when, colours and dress code ───────────── */
   celebrations: {
     heading: "The celebrations",
+    subtitle: "Where to be, when to be there, and what to wear.",
     mapsLabel: "Open in Maps",
     cities: [
       {
@@ -380,6 +419,32 @@ export const wedding = {
     }[],
   },
 
+  /* ── 6b. What to wear ───────────────────────────────────────────────────── */
+  /**
+   * The dress code for the Limbe celebrations, shown as a palette with a small
+   * reference picture beside it. The picture is drawn in code (see
+   * sections/DressCode.tsx), so it is always there; to use a real photograph
+   * instead, drop the file in /public and put its path in `image.src`.
+   */
+  dressCode: {
+    heading: "What to wear",
+    subtitle: "Shades of white with sage green — for the church, the reception and the BBQ.",
+    palette: [
+      { name: "Ivory", hex: "#f3ecdc" },
+      { name: "Champagne", hex: "#e8d9b8" },
+      { name: "Pearl", hex: "#ebe6dc" },
+      { name: "Sage green", hex: "#9caf88" },
+    ],
+    notes: [
+      "Any shade of white — ivory, cream, champagne, pearl — with sage green as the accent.",
+      "Please leave pure, brilliant white to the bride.",
+      "The Bafoussam days keep their own colours: black with a touch of sage, then Toghu and Ndup.",
+    ],
+    /** Leave src "" to keep the drawn reference; set it to use a photograph */
+    image: { src: "", alt: "A gown in ivory and a suit with a sage green tie", label: "Dress code reference photo" },
+    captions: { one: "Shades of white", two: "Sage green accent" },
+  },
+
   /* ── 7. Day programmes ──────────────────────────────────────────────────── */
   /**
    * The canvas of programme cards. Each group is one card; a group with two
@@ -388,6 +453,7 @@ export const wedding = {
    */
   programme: {
     heading: "Wedding Programmes",
+    subtitle: "Swipe through the running order of each day.",
     groups: [
       {
         id: "bafoussam",
@@ -582,6 +648,7 @@ export const wedding = {
   rsvp: {
     eyebrow: "Kindly reply",
     heading: "Will you join us?",
+    subtitle: "Your reply opens WhatsApp with the details written out — just press send.",
     /** e.g. "Kindly respond by 15 January 2027"; leave "" to hide */
     replyBy: "",
     acceptLabel: "Joyfully Accepts",
@@ -604,6 +671,7 @@ export const wedding = {
    */
   gifts: {
     heading: "Gifts & contributions",
+    subtitle: "Only if you have asked — your presence is the gift.",
     intro:
       "Your presence at our celebrations is the greatest gift of all. For those who have asked how they can give, a contribution towards our new home and our first year together would mean the world.",
     /** Amounts are shown as e.g. "FCFA 25,000" */
@@ -671,8 +739,7 @@ export const wedding = {
    */
   gallery: {
     heading: "Share your photos",
-    intro:
-      "Add the moments you capture with us — from the court to the beach — and see everyone else's here too.",
+    subtitle: "Add the moments you capture with us, and see everyone else's here too.",
     uploadLabel: "Add photos",
     nameLabel: "Your name (optional)",
     emptyLabel: "Be the first to add a photo",
@@ -685,6 +752,13 @@ export const wedding = {
     tag: "sanzi27-guests",
     /** Largest file a guest may pick, in megabytes (bigger photos are shrunk first) */
     maxFileMb: 12,
+    /**
+     * Photos uploaded before this moment are not shown — the wall starts fresh
+     * from here while guests keep uploading as before. Nothing is deleted from
+     * Cloudinary: set this to "" to bring the earlier photos back, or move it
+     * forward to clear the wall again.
+     */
+    hideBefore: "2026-12-10T00:00:00Z",
   },
 
   /* ── Footer ─────────────────────────────────────────────────────────────── */

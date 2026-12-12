@@ -33,7 +33,7 @@ export function Families() {
         </Reveal>
 
         <Reveal delay={0.15} className="mt-8">
-          <p className="font-script text-[3.2rem] leading-tight text-ink">
+          <p className="names text-[3.2rem] leading-tight text-ink">
             {partnerOne.firstName} <span className="text-[0.85em]">&amp;</span> {partnerTwo.firstName}
           </p>
           <p className="mt-2 font-display text-lg uppercase tracking-[0.14em] text-ink/85">{event.displayDate}</p>

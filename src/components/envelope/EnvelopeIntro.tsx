@@ -188,7 +188,7 @@ export function EnvelopeIntro({ onComplete }: { onComplete: () => void }) {
         transition={phase === "idle" ? { duration: 1, ease: LUXE, delay: 0.15 } : { duration: 0.35 }}
       >
         <p className="eyebrow">{eyebrow}</p>
-        <p className="mt-3 font-script text-4xl text-ink sm:text-5xl">
+        <p className="mt-3 names text-4xl text-ink sm:text-5xl">
           {partnerOne.firstName} <span className="font-display text-2xl italic text-gold">&amp;</span>{" "}
           {partnerTwo.firstName}
         </p>
