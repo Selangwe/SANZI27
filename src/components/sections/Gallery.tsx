@@ -1,6 +1,6 @@
 "use client";
 
-import { Camera, CaretLeft, CaretRight, ImageSquare, X } from "@phosphor-icons/react";
+import { Camera, CaretLeft, CaretRight, ImageSquare, MagnifyingGlassPlus, X } from "@phosphor-icons/react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { wedding } from "@/content/wedding";
@@ -285,7 +285,17 @@ export function Gallery() {
         )}
 
         {configured && visible.length > 0 && (
-          <p className="mt-6 text-center text-[0.62rem] uppercase tracking-[0.25em] text-taupe">{gallery.viewLabel}</p>
+          /* This line is the only thing telling a guest the strip opens full
+             screen, and at 0.62rem in taupe on near-white paper it was lost on
+             a phone — the sage chip and the glass carry it at arm's length. It
+             stays a <p>: it is an instruction, not a control, so it has no
+             hover state and nothing to focus. */
+          <div className="mt-6 flex justify-center">
+            <p className="hint-sage">
+              <MagnifyingGlassPlus size={15} weight="bold" aria-hidden="true" className="shrink-0" />
+              {gallery.viewLabel}
+            </p>
+          </div>
         )}
 
         {/* Photos upload fine, but nobody can see anyone else's until this is ticked */}

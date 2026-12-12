@@ -45,25 +45,53 @@ function Chapter({
   const bodyId = `chapter-${index}-rest`;
 
   return (
-    <article className="grid items-start gap-10 md:grid-cols-2 md:gap-16">
-      <Reveal className={`relative mx-auto w-full max-w-sm ${flip ? "md:order-2" : ""}`}>
+    /*
+     * Three children, placed rather than ordered: the heading, the photograph
+     * and the prose. On a phone the grid is one column, so they fall in that
+     * order — a guest is told which chapter they are looking at before the
+     * picture of it, which is how the section used to read and how the client
+     * wants it again. From md up the explicit row and column starts rebuild
+     * exactly the two-column spread that was here before, the photograph
+     * spanning both rows beside the text and still changing sides on alternate
+     * chapters. Placing the three is what lets the heading sit above the
+     * picture on a phone and beside it on a desktop from one copy of the
+     * markup; the md:order utilities this replaces could only reshuffle two
+     * children, which is why the photograph came first in the DOM at all.
+     */
+    <article className="grid items-start gap-y-7 md:grid-cols-2 md:gap-x-16 md:gap-y-6">
+      <Reveal className={flip ? "md:col-start-2 md:row-start-1" : "md:col-start-1 md:row-start-1"}>
+        <p className="eyebrow">Chapter {NUMERALS[index] ?? index + 1}</p>
+        {/* "How He Changed My Engagement Ring" ran to four lines at 2rem */}
+        <h3 className="mt-3 font-display text-[1.6rem] font-semibold leading-tight text-ink sm:text-4xl">{title}</h3>
+      </Reveal>
+
+      <Reveal
+        delay={0.08}
+        className={`photo-frame relative max-w-sm md:row-span-2 md:row-start-1 md:self-start ${
+          flip ? "md:col-start-1" : "md:col-start-2"
+        }`}
+      >
         <div className="relative aspect-[4/5] overflow-hidden rounded-2xl shadow-[0_24px_50px_-30px_rgba(18,20,19,0.38)]">
-          {/* The frame is min(24rem, 100vw less the Section gutters) on a phone
-              and 24rem in the md column, so it never needs more than 384px of
-              picture — the old 90vw asked a tablet for nearly twice that */}
-          <ImageSlot image={image} sizes="(max-width: 432px) calc(100vw - 44px), 384px" />
+          {/* The frame is 24rem in the md column and, below 640px, 78% of the
+              column it sits in (.photo-frame) — the client asked for smaller
+              pictures on a phone, so a chapter is a heading, a photograph and
+              the opening of the prose in one view rather than a screen of
+              picture. The column is 100vw less the Section gutters, which are
+              1.25rem a side below 400px and 1.5rem above, so the frame is
+              78vw − 31px, then 78vw − 37px, until 78% of it reaches the 384px
+              cap at about 540px. Asking for more than that is a phone
+              downloading for a frame it will not draw. */}
+          <ImageSlot
+            image={image}
+            sizes="(max-width: 399px) calc(78vw - 31px), (max-width: 540px) calc(78vw - 37px), 384px"
+          />
         </div>
       </Reveal>
 
-      <div className={flip ? "md:order-1" : ""}>
-        <Reveal>
-          <p className="eyebrow">Chapter {NUMERALS[index] ?? index + 1}</p>
-          {/* "How He Changed My Engagement Ring" ran to four lines at 2rem */}
-          <h3 className="mt-3 font-display text-[1.6rem] font-semibold leading-tight text-ink sm:text-4xl">{title}</h3>
-        </Reveal>
-
+      <div className={flip ? "md:col-start-2 md:row-start-2" : "md:col-start-1 md:row-start-2"}>
         <Reveal delay={0.1}>
-          <p className="mt-6 text-[1.02rem] leading-[1.9] text-ink/80 first-letter:float-left first-letter:mr-3 first-letter:mt-1 first-letter:font-display first-letter:text-5xl first-letter:leading-[0.8] first-letter:text-gold sm:first-letter:text-6xl">
+          {/* No top margin: the grid's row gap is the space above this now. */}
+          <p className="text-[1.02rem] leading-[1.9] text-ink/80 first-letter:float-left first-letter:mr-3 first-letter:mt-1 first-letter:font-display first-letter:text-5xl first-letter:leading-[0.8] first-letter:text-gold sm:first-letter:text-6xl">
             {first}
           </p>
         </Reveal>
@@ -100,9 +128,20 @@ function Chapter({
             onClick={() => setOpen((o) => !o)}
             aria-expanded={open}
             aria-controls={bodyId}
-            // Spaced capitals this small are a 16px-tall target on their own; the
-            // padding brings the thumb area to 44px without moving the underline
-            className="mt-4 inline-flex min-h-11 items-center gap-2 py-2 text-[0.68rem] font-medium uppercase tracking-[0.24em] text-gold underline decoration-gold/40 underline-offset-4 hover:decoration-gold"
+            /*
+             * A sage button now, where this was an underlined gold line of
+             * capitals: .btn carries the 3rem height the thumb area used to be
+             * padded out to by hand, so the old min-h-11/py-2 pair is gone with
+             * the underline.
+             *
+             * It breathes only while the chapter is shut. The pulse is there to
+             * answer "what do I do next", and on a phone three or four chapters
+             * are within a screen of each other — every one of them nodding at
+             * once, including the ones a guest has already opened and read, is
+             * a restless page rather than an invitation. Closing is also not
+             * something anyone needs to be drawn to.
+             */
+            className={`btn btn-sage mt-6 ${open ? "" : "zoom-pulse"}`}
           >
             {open ? "Close the chapter" : "Read the chapter"}
             <motion.span animate={{ rotate: open ? 180 : 0 }} transition={{ duration: 0.3 }} className="inline-flex">

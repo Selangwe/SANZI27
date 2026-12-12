@@ -28,13 +28,46 @@ export function Families() {
           </h2>
         </Reveal>
 
-        <Reveal delay={0.1} className="-mt-3 w-[84%] sm:-mt-4">
+        {/* The line that introduces the two families, lifted from the foot of the
+            section to directly under the title: it is this section's subtitle,
+            and a guest was meeting the photograph sixteen rem before the
+            sentence that frames it. It is set as the standard .section-subtitle
+            rather than the display italic it used to be — under type that large
+            and that widely spaced, a second italic competed with the title,
+            where the quiet sans line reads as its caption. */}
+        <Reveal delay={0.05}>
+          <p className="section-subtitle mt-5">{families.intro}</p>
+        </Reveal>
+
+        {/* 78% of the column on a phone in place of the flat 84%, because the
+            client asked for smaller pictures there, and the 84% it always had
+            from 640px up.
+
+            Both widths are stated here as utilities rather than borrowed from
+            .photo-frame, which the site's other framed photos wear: that class
+            is written for a frame that fills its column on a desktop, and this
+            arch is 84% of one. Two utilities at one breakpoint is also the
+            honest way round — .photo-frame sets width in the components layer,
+            so a w-[84%] utility beside it would quietly outrank it at every
+            width, phone included, and the shrink would never happen.
+
+            The overlap that tucks the arch under the title tightens with it: at
+            -mt-3 the dome met the title's baseline when the arch was wider and
+            its curve started further out, and now that a subtitle sits between
+            them there is nothing to tuck into — so the pull is dropped on a
+            phone and kept, smaller, from sm up where the title is 7xl and the
+            dome still rises into it. */}
+        <Reveal delay={0.1} className="mx-auto mt-2 w-[78%] sm:-mt-2 sm:w-[84%]">
           <div className="relative aspect-[3/4] overflow-hidden rounded-t-full shadow-[0_24px_50px_-28px_rgba(18,20,19,0.38)]">
-            {/* The arch is 84% of a column that is itself min(28rem, 100vw less
-                the Section gutters), so below 496px it is 84vw minus the gutters
-                rather than 84vw — within a percent of the real box either side
-                of the 400px point where the gutter widens */}
-            <ImageSlot image={families.image} sizes="(max-width: 496px) calc(84vw - 36px), 380px" />
+            {/* A column of min(28rem, 100vw less the Section gutters, which
+                are 1.25rem a side below 400px and 1.5rem above), of which the
+                arch is 78vw − 31px, then 78vw − 37px, until 78% of 28rem tops
+                out at 350px around 496px; then 84% of 28rem — 376px — from
+                640px up, exactly as before. */}
+            <ImageSlot
+              image={families.image}
+              sizes="(max-width: 399px) calc(78vw - 31px), (max-width: 495px) calc(78vw - 37px), (max-width: 639px) 350px, 376px"
+            />
           </div>
         </Reveal>
 
@@ -52,14 +85,17 @@ export function Families() {
           </p>
         </Reveal>
 
-        <Reveal delay={0.2} className="mt-16 w-full">
-          <p className="font-display text-lg italic text-stone">{families.intro}</p>
-          {showFullNames && (
-            <p className="mt-2 font-display text-2xl font-semibold text-ink">
+        {/* Both names in full, which is a statement of its own and keeps the
+            whole mt-16 of air the introduction used to share with it. It is
+            dropped entirely until surnames are in the content file, so the
+            section does not end on a repeat of the script names above. */}
+        {showFullNames && (
+          <Reveal delay={0.2} className="mt-16 w-full">
+            <p className="font-display text-2xl font-semibold text-ink">
               {partnerOne.fullName} <span className="font-normal italic text-gold">&amp;</span> {partnerTwo.fullName}
             </p>
-          )}
-        </Reveal>
+          </Reveal>
+        )}
 
         {(partnerOne.parents || partnerTwo.parents) && (
           <div className="mt-10 grid w-full grid-cols-1 gap-8 border-t border-sand pt-10 sm:grid-cols-2">

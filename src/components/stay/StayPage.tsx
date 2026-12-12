@@ -69,6 +69,18 @@ function AreaBlock({ area }: { area: Area }) {
   // reloads each time the pin moves. Most guests only want the hotel list, so
   // the map waits to be asked for — once per city, then it stays.
   const [mapAsked, setMapAsked] = useState(false);
+  /*
+   * Choosing a place IS asking for the map. Until this, a guest who tapped a
+   * hotel's "Show on map" watched its label turn to "On the map" with no map
+   * anywhere on the page — the embed was behind a second button they had to
+   * find first. Tapping a row is as explicit a request as tapping that button,
+   * so it loads the map too, and the data bundle it costs is still spent only
+   * when a guest has asked for it.
+   */
+  const show = (next: number | null) => {
+    setSelected(next);
+    setMapAsked(true);
+  };
   const query = selected === null ? area.venue.mapsQuery : area.hotels[selected].mapsQuery;
   const label = selected === null ? area.venue.name : area.hotels[selected].name;
 
@@ -98,15 +110,23 @@ function AreaBlock({ area }: { area: Area }) {
                   allowFullScreen
                 />
               ) : (
+                /* The page a guest reaches from the sage "Where to stay" button,
+                   so its one action wears the same sage: a filled chip rather
+                   than the bare sage capitals it was, which on the linen panel
+                   read as a caption telling you the map was missing instead of
+                   a button offering it.
+
+                   It does not breathe. The pulse earns its place where a guest
+                   has to be shown the way on — the invitation card, the story,
+                   the link to this page — and this panel is already the largest
+                   thing in its column, one of two or three on the page. */
                 <button
                   type="button"
                   onClick={() => setMapAsked(true)}
-                  className="absolute inset-0 flex flex-col items-center justify-center gap-2 px-6 text-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
+                  className="absolute inset-0 flex flex-col items-center justify-center gap-2.5 px-6 text-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
                 >
                   <MapPin size={26} weight="light" className="text-gold" aria-hidden="true" />
-                  <span className="text-[0.66rem] font-medium uppercase tracking-[0.24em] text-gold">
-                    Show the map
-                  </span>
+                  <span className="btn btn-sage pointer-events-none">Show the map</span>
                   <span className="max-w-[18rem] text-xs leading-relaxed text-stone">
                     Google Maps loads when you tap it, so it uses none of your data until then.
                   </span>
@@ -127,7 +147,7 @@ function AreaBlock({ area }: { area: Area }) {
               name={area.venue.name}
               description="The celebration venue"
               active={selected === null}
-              onSelect={() => setSelected(null)}
+              onSelect={() => show(null)}
               mapsQuery={area.venue.mapsQuery}
             />
           </li>
@@ -138,7 +158,7 @@ function AreaBlock({ area }: { area: Area }) {
                 name={hotel.name}
                 description={hotel.description}
                 active={selected === i}
-                onSelect={() => setSelected(i)}
+                onSelect={() => show(i)}
                 mapsQuery={hotel.mapsQuery}
               />
             </li>

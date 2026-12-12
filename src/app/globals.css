@@ -371,6 +371,119 @@
     }
   }
 
+  /* ── Continuous zoom: the breathing call to action ───────────────────────
+     Every "what do I do next" control — Tap to open, Scroll down, Read the
+     chapter, Where to stay — swells and settles, so a guest holding a phone
+     always knows where to put their thumb.
+
+     It is a CSS keyframe on `transform` alone, which the compositor runs on
+     its own thread: on the mid-range Androids most guests are holding it costs
+     the main thread nothing, where a JS loop would re-render every frame of
+     every one of these for the whole visit. The amplitude is small on purpose
+     (4.5%) — these are 3rem targets, and more reads as a wobble.
+
+     A press cancels the breath so the button's own `:active` squeeze is felt:
+     a CSS animation outranks a plain declaration, so that transform would
+     otherwise never land. */
+  @keyframes zoom-breathe {
+    0%,
+    100% {
+      transform: scale(1);
+    }
+    50% {
+      transform: scale(1.045);
+    }
+  }
+  .zoom-pulse {
+    animation: zoom-breathe 2.6s var(--ease-luxe) infinite;
+    /* Its own layer while it breathes, so the type is rasterised once rather
+       than on every frame. */
+    backface-visibility: hidden;
+  }
+  .zoom-pulse:active {
+    animation: none;
+    transform: scale(0.97);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .zoom-pulse,
+    .zoom-pulse:active {
+      animation: none;
+      transform: none;
+    }
+  }
+
+  /* Sage-green solid button: the couple's green, dark enough that the 0.7rem
+     uppercase label on it clears WCAG AA, with a sage glow beneath. This is the
+     invitation's forward motion — Scroll down, Read the chapter, Where to stay
+     — where .btn-solid's near-black reads as a form control instead. */
+  .btn-sage {
+    background: var(--color-gold);
+    color: var(--color-ivory);
+    box-shadow:
+      inset 0 0 0 1px rgba(255, 255, 255, 0.1),
+      0 8px 22px -10px rgba(79, 96, 66, 0.6);
+  }
+  .btn-sage:hover {
+    background: #42512f;
+  }
+  /* The same button over a photograph or the near-black acrylic card: a pale
+     sage hairline so its edge survives a bright patch of picture. */
+  .btn-sage-light {
+    background: var(--color-gold);
+    color: var(--color-ivory);
+    border: 1px solid color-mix(in srgb, var(--color-sage) 70%, transparent);
+    box-shadow: 0 10px 30px -12px rgba(0, 0, 0, 0.55);
+  }
+  .btn-sage-light:hover {
+    background: #42512f;
+  }
+
+  /* ── Sage hint chip ──────────────────────────────────────────────────────
+     The lines that tell a guest how something works ("Tap a photo to see it
+     full size"). Those were 0.62rem taupe capitals, which on a phone at arm's
+     length were nearly invisible; this is 0.72rem deep sage on a sage wash
+     with a hairline, so it reads as something you are being told rather than a
+     caption. It balances onto two lines on a narrow screen. */
+  .hint-sage {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    max-width: 100%;
+    min-height: 2.5rem;
+    padding: 0.5rem 1.05rem;
+    border: 1px solid color-mix(in srgb, var(--color-sage) 60%, transparent);
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--color-sage) 18%, var(--color-ivory));
+    font-family: var(--font-sans);
+    font-size: 0.72rem;
+    font-weight: 500;
+    letter-spacing: 0.16em;
+    line-height: 1.4;
+    text-transform: uppercase;
+    text-wrap: balance;
+    color: var(--color-gold);
+  }
+
+  /* ── Photographs on a phone ──────────────────────────────────────────────
+     A framed photo keeps its whole column from 640px up and is drawn in to 78%
+     of it below that, centred. On a phone each picture was taking most of a
+     screen, so a section read as a slideshow with captions; at 78% the heading
+     above it and the paragraph below it share the view, and the file the phone
+     fetches is smaller for the same sharpness.
+
+     Every slot using this passes `sizes` to match — the two numbers have to
+     agree, or the phone downloads for a frame wider than the one it draws. */
+  .photo-frame {
+    width: 100%;
+    margin-inline: auto;
+  }
+  @media (width < 40rem) {
+    .photo-frame {
+      width: 78%;
+    }
+  }
+
   .field {
     width: 100%;
     min-height: 3rem;

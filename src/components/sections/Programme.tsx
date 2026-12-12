@@ -269,7 +269,11 @@ function Arrow({ dir, onClick, disabled }: { dir: 1 | -1; onClick: () => void; d
       onClick={onClick}
       disabled={disabled}
       aria-label={dir === 1 ? "Next programme" : "Previous programme"}
-      className="flex h-11 w-11 items-center justify-center rounded-full border border-sand bg-ivory text-gold transition-all duration-300 hover:border-gold hover:bg-gold hover:text-ivory disabled:pointer-events-none disabled:opacity-30"
+      // Sage rather than sand on the resting border: it puts the arrows in the
+      // same green as the chips and is the more visible of the two anyway (2.4:1
+      // against the card against sand's 1.4:1). The caret and the hover fill were
+      // already the deep sage, and both keep their 6.8:1 either way round.
+      className="flex h-11 w-11 items-center justify-center rounded-full border border-sage bg-ivory text-gold transition-all duration-300 hover:border-gold hover:bg-gold hover:text-ivory disabled:pointer-events-none disabled:opacity-30"
     >
       <Caret size={16} weight="light" aria-hidden="true" />
     </button>
@@ -319,9 +323,18 @@ function Panel({
           const last = i === part.items.length - 1;
           return (
             <li key={item.label} className="relative flex gap-4 pb-6 last:pb-0">
-              {/* the line joining one step to the next */}
-              {!last && <span aria-hidden="true" className="absolute left-[1.1rem] top-10 bottom-1 w-px bg-sand" />}
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gold/10 text-gold ring-1 ring-gold/30">
+              {/* The line joining one step to the next, drawn in the same sage as the
+                  chip rings it threads through, so the running order reads as one
+                  green thread instead of a sage bead on a sand string. */}
+              {!last && <span aria-hidden="true" className="absolute left-[1.1rem] top-10 bottom-1 w-px bg-sage" />}
+              {/* The glyph keeps the deep sage and the couple's lighter sage carries
+                  the disc and its ring, because the two sages cannot swap roles here:
+                  #9caf88 as the glyph would sit at 2.4:1 on a white card, under the
+                  3:1 a meaningful graphic has to clear, and these cards are read
+                  outdoors on a phone. Deep sage on the 25% fill measures 5.6:1 on the
+                  card and 5.3:1 on the paper, so the ornament reads green as a whole
+                  while the part that carries the meaning stays legible. */}
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-sage/25 text-gold ring-1 ring-sage">
                 <ItemIcon size={17} weight="light" aria-hidden="true" />
               </span>
               <div>

@@ -2,14 +2,15 @@
 
 import { Bed, Clock, MapPin } from "@phosphor-icons/react";
 import Link from "next/link";
-import { wedding } from "@/content/wedding";
+import { wedding, type DressSwatch } from "@/content/wedding";
 import { mapsUrl } from "@/lib/calendar";
 import { Reveal } from "../ui/Reveal";
 import { Section } from "../ui/Section";
 import { SectionHeading } from "../ui/SectionHeading";
 
 type CelebrationEvent = (typeof wedding.celebrations.cities)[number]["days"][number]["events"][number];
-type Swatch = { name: string; hex: string; share?: number; accent?: readonly string[] };
+/** The shape is the instruction: see DressSwatch in the content file. */
+type Swatch = DressSwatch;
 
 /**
  * Every celebration, grouped by city and day: venue, time, colours (as
@@ -57,7 +58,10 @@ export function Celebrations() {
 
       <Reveal className="mt-16 flex flex-col items-center text-center">
         <p className="font-display text-xl italic text-stone">Travelling in for the celebrations?</p>
-        <Link href="/stay" className="btn btn-solid mt-5">
+        {/* Sage, and breathing: this is the one thing a guest travelling in has to
+            find on this screen, and in near-black beside four cards of dress
+            codes it read as one more piece of the furniture. */}
+        <Link href="/stay" className="btn btn-sage zoom-pulse mt-5">
           <Bed size={16} weight="light" aria-hidden="true" />
           {wedding.lodging.linkLabel}
         </Link>
@@ -111,14 +115,34 @@ function Swatches({ swatches }: { swatches: readonly Swatch[] }) {
   if (proportional) {
     return (
       <div className="mt-3">
-        <div className="flex h-7 overflow-hidden rounded-full ring-1 ring-sand">
+        {/* The church's 80% band is three near-whites on a cream card: behind a
+            pale sand ring it read as a gap in the pill rather than a share of
+            it, and the seam where it met the sage disappeared with it. So every
+            band carries its own ink hairline on the inside — it draws the white
+            band's own contour, and where two bands meet the pair of them make a
+            double rule no eye can miss — and the ring itself steps up from sand
+            to taupe so the pill has an outline against the card at all. */}
+        <div className="flex h-7 overflow-hidden rounded-full ring-1 ring-taupe/50">
           {swatches.map((s) => (
-            <span key={s.name} title={s.name} style={{ width: `${s.share}%`, background: fill(s) }} />
+            <span
+              key={s.name}
+              title={s.name}
+              style={{
+                width: `${s.share}%`,
+                background: fill(s),
+                boxShadow: "inset 0 0 0 1px rgba(18, 20, 19, 0.16)",
+              }}
+            />
           ))}
         </div>
+        {/* "All shades of white 80%" is five words where the old labels were
+            one: left to wrap freely it split between the name and its share.
+            Each entry is one unbreakable unit instead, so the two of them sit
+            on a single line on a 320px phone and break cleanly onto two if the
+            type ever grows. */}
         <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[0.7rem] text-stone">
           {swatches.map((s) => (
-            <span key={s.name}>
+            <span key={s.name} className="whitespace-nowrap">
               {s.name} {s.share}%
             </span>
           ))}
@@ -139,8 +163,24 @@ function Swatches({ swatches }: { swatches: readonly Swatch[] }) {
   );
 }
 
-/** Plain colour, or a woven-looking stripe for patterned cloth (Toghu, Ndup). */
+/**
+ * Plain colour, a wash across the shades one name covers, or a woven-looking
+ * stripe for patterned cloth (Toghu, Ndup).
+ *
+ * The stripe wins if a swatch ever carried both: cloth is the stronger claim
+ * about what a guest should be wearing, and nothing in the content sets the
+ * two together.
+ */
 function fill(s: Swatch) {
+  if (!s.accent?.length && s.blend?.length) {
+    // An even wash left to right through the shades, not a gradient with a soft
+    // centre: the church band stands for ivory, pearl and champagne equally, so
+    // each gets its own third of the 80% rather than one of them owning the
+    // middle. The stops are evenly spaced across however many shades are named.
+    const shades = [s.hex, ...s.blend];
+    const stops = shades.map((hex, i) => hex + " " + ((i / (shades.length - 1)) * 100).toFixed(1) + "%");
+    return "linear-gradient(90deg, " + stops.join(", ") + ")";
+  }
   if (!s.accent?.length) return s.hex;
   const stops: string[] = [];
   let at = 0;

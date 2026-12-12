@@ -400,16 +400,42 @@ export function EnvelopeIntro({ onComplete }: { onComplete: () => void }) {
         </div>
       </motion.div>
 
-      <motion.p
-        className="eyebrow relative mt-4 sm:mt-6"
+      {/*
+        The hint, as the same breathing sage control the card downstairs uses
+        for "Scroll down" — one invitation, speaking twice.
+
+        It is not a second control, though: the whole envelope above is already
+        the button, so this is aria-hidden and out of the tab order. A screen
+        reader hears "Open the invitation" once, and Tab lands on the envelope
+        only; but because it looks like a button, a thumb that goes for it is
+        honoured, running the same tap() as the envelope rather than falling
+        through to the backdrop.
+
+        The breath is the CSS .zoom-pulse keyframe (transform only, so the
+        compositor carries it), which replaced an infinite framer-motion
+        opacity loop — two animations on one element would have fought, and the
+        JS one kept re-rendering this element for as long as the envelope sat
+        unopened. The class goes on only while the hint is both up and idle, so
+        nothing loops behind a hint that cannot be seen.
+
+        mt-3, down from mt-4: a .btn is 3rem tall where this was a ~1rem line of
+        capitals, and the stage above is capped at 70svh. A phone turned
+        sideways is only about 320 px tall, and at the old margin the names, the
+        envelope and a 3rem button no longer cleared it together.
+      */}
+      <motion.button
+        type="button"
+        onClick={tap}
+        aria-hidden="true"
+        tabIndex={-1}
+        disabled={phase !== "idle"}
+        className={`btn btn-sage relative mt-3 sm:mt-6 ${ready && phase === "idle" ? "zoom-pulse" : ""}`}
         initial={{ opacity: 0 }}
-        animate={ready ? (phase === "idle" ? { opacity: reduceMotion ? 0.8 : [0.35, 1, 0.35] } : { opacity: 0 }) : undefined}
-        transition={
-          phase === "idle" ? { duration: 2.4, repeat: Infinity, ease: "easeInOut", delay: 1.2 } : { duration: 0.25 }
-        }
+        animate={ready ? (phase === "idle" ? { opacity: 1 } : { opacity: 0 }) : undefined}
+        transition={phase === "idle" ? { duration: 1, ease: LUXE, delay: 1.2 } : { duration: 0.25 }}
       >
         {tapHint}
-      </motion.p>
+      </motion.button>
 
       {/* 4. The card, lifted out of the envelope, growing to fill the screen.
           Mounted up front (hidden) so the hand-off costs no render. */}

@@ -22,6 +22,33 @@ export type ImageAsset = {
   label: string;
 };
 
+/**
+ * One colour a guest is asked to wear.
+ *
+ * Three shapes, and the shape is what decides how Celebrations draws it: a
+ * plain `hex` is a round chip; `share` makes it a band of a proportion bar
+ * (the church's 80 / 20); `accent` weaves it into a stripe for patterned
+ * cloth (Toghu, Ndup); `blend` spreads one band across the shades a single
+ * name covers, so "all shades of white" is one instruction rather than three.
+ *
+ * It is exported, and every swatches array below is cast to it, for the same
+ * reason the programme groups are cast to ProgrammePart[]: left to infer,
+ * TypeScript reduces the five arrays to whichever shape they happen to share,
+ * and then rejects the first field that only one event needs — `blend` on the
+ * church, here. The cast gives them all one type, so a new field is added to
+ * this type and used where it is wanted.
+ */
+export type DressSwatch = {
+  name: string;
+  hex: string;
+  /** This colour's percentage of the outfit, if the couple gave proportions */
+  share?: number;
+  /** Threads woven through `hex`, for printed or woven cloth */
+  accent?: string[];
+  /** Further shades this one name stands for, washed across its band */
+  blend?: string[];
+};
+
 /** One wedding's running order, as shown on a programme card. */
 export type ProgrammePart = {
   title: string;
@@ -320,7 +347,7 @@ export const wedding = {
                 swatches: [
                   { name: "Black", hex: "#141414", share: 80 },
                   { name: "Sage green", hex: "#9caf88", share: 20 },
-                ],
+                ] as DressSwatch[],
                 dressCode: "Executive wear (suits with skirts, gowns or trousers)",
               },
               {
@@ -335,7 +362,7 @@ export const wedding = {
                 swatches: [
                   { name: "Toghu", hex: "#1b1b1b", accent: ["#c8102e", "#f2c200", "#1f7a3a"] },
                   { name: "Ndup", hex: "#22325f", accent: ["#f4f1ea"] },
-                ],
+                ] as DressSwatch[],
                 dressCode: "All traditional wears represented",
               },
             ],
@@ -358,12 +385,14 @@ export const wedding = {
                 end: "2027-02-20T12:30:00+01:00",
                 mapsQuery: "SS Club, Bota, Limbe, Cameroon",
                 colours: "80% all shades of white (except pure white) and 20% sage green",
+                // Two bands, exactly as the couple put it: the white 80% is one
+                // span (its ivory-champagne-pearl range shows as a wash across
+                // it) and sage is the remaining 20%. Four separate shares read
+                // as four requirements; this reads as the 80/20 it is.
                 swatches: [
-                  { name: "Ivory", hex: "#f3ecdc", share: 30 },
-                  { name: "Champagne", hex: "#e8d9b8", share: 25 },
-                  { name: "Pearl", hex: "#ebe6dc", share: 25 },
+                  { name: "All shades of white", hex: "#f3ecdc", share: 80, blend: ["#ebe6dc", "#e8d9b8"] },
                   { name: "Sage green", hex: "#9caf88", share: 20 },
-                ],
+                ] as DressSwatch[],
                 dressCode: "Royal Ascot",
               },
               {
@@ -380,7 +409,7 @@ export const wedding = {
                   { name: "Champagne", hex: "#e8d9b8" },
                   { name: "Pearl", hex: "#ebe6dc" },
                   { name: "White", hex: "#fbfaf7" },
-                ],
+                ] as DressSwatch[],
                 dressCode: "Classy bougie",
               },
             ],
@@ -398,7 +427,7 @@ export const wedding = {
                 end: "",
                 mapsQuery: "Sokoto Aminatou Square, Limbe, Cameroon",
                 colours: "All white party",
-                swatches: [{ name: "White", hex: "#fbfaf7" }],
+                swatches: [{ name: "White", hex: "#fbfaf7" }] as DressSwatch[],
                 dressCode: "Dress to impress",
               },
             ],
