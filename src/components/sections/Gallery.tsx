@@ -20,17 +20,40 @@ const MAX_EDGE = 1600;
 const UPLOAD_TIMEOUT_MS = 180_000;
 
 /**
- * A srcSet of the same photo at several widths.
+ * A srcSet of the same photo at several sizes.
  *
- * Cloudinary's transformation sits in the delivery path, so the width it was
+ * Cloudinary's transformation sits in the delivery path, so the size it was
  * built with can simply be rewritten. It matters here: a card in the strip is
  * about 145 CSS px on a 320px phone, where the listing's 640px square is four
  * times the pixels needed and every one of them is billed to a data bundle.
  * (It belongs beside THUMB in lib/cloudinary.ts, which the API route shares.)
+ *
+ * `edges` are box edges, not widths — THUMB and FULL both carry a w_ and an h_,
+ * and FULL's c_limit makes the pair a bounding box the photo is fitted inside.
+ * A `w` descriptor, though, is a promise about the file's real pixel width, so
+ * for anything other than a square the two are not the same number: a 3:4
+ * portrait fitted in 1440×1440 comes back 1080px wide. Declaring that 1440w
+ * told the browser it had more detail than it did, and it chose a rung too
+ * small — every portrait in the gallery, which is most of them, opened softer
+ * than the one before this. `aspect` is the photo's width ÷ height, so the
+ * descriptor can state what each rung actually delivers.
  */
-function srcSetFor(url: string, widths: number[]) {
+function srcSetFor(url: string, edges: number[], aspect?: number) {
   if (!/\bw_\d+,h_\d+\b/.test(url)) return undefined;
-  return widths.map((w) => url.replace(/\bw_\d+,h_\d+\b/, "w_" + w + ",h_" + w) + " " + w + "w").join(", ");
+  /*
+   * No aspect means the box edge IS the file's width, which is true of THUMB:
+   * c_fill crops to exactly w_ × h_, so a square's edge needs no correcting.
+   *
+   * A caller whose transform is a bounding box and who cannot say what shape
+   * the photo is must not call this at all — assuming square there would claim
+   * the full edge for a portrait, which is the overstatement this exists to
+   * stop. The lightbox passes no srcSet in that case and lets the browser take
+   * `src`, which is the whole-box file and cannot disappoint.
+   */
+  const scale = aspect && aspect < 1 ? aspect : 1;
+  return edges
+    .map((e) => url.replace(/\bw_\d+,h_\d+\b/, "w_" + e + ",h_" + e) + " " + Math.round(e * scale) + "w")
+    .join(", ");
 }
 
 /**
@@ -52,6 +75,14 @@ export function Gallery() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [progress, setProgress] = useState<number | null>(null);
+  /**
+   * A batch is on its way. This is separate from `progress`, which cannot stand
+   * in for it: progress is first set from the upload's own progress events, and
+   * nothing is uploading until `shrink()` has finished — seconds, for a 12MB
+   * photo on a phone. The pickers were disabled on `progress` alone, so for the
+   * whole of that wait they were still live.
+   */
+  const [sending, setSending] = useState(false);
   /** "2 of 5" while a batch goes up, so a guest can see it is still moving */
   const [stage, setStage] = useState("");
   const [name, setName] = useState("");
@@ -64,6 +95,16 @@ export function Gallery() {
   /** The request in flight, so Cancel can let go of a stalled upload */
   const request = useRef<XMLHttpRequest | null>(null);
   const abandoned = useRef(false);
+  /**
+   * The same thing as `sending`, held where it can be read and written in the
+   * same breath. Two taps inside one frame both run their handler before React
+   * has re-rendered either of them disabled, so the state alone cannot turn the
+   * second one away — and two batches at once share one `request.current` and
+   * one `abandoned` flag between them, which means Cancel would reach only the
+   * newer upload while the older one carried on, and whichever batch finished
+   * second would overwrite the other's photos in the device's own list.
+   */
+  const busy = useRef(false);
 
   // Photos this guest added, from this device, shown until the listing has them
   useEffect(() => setMine(readLocal<GalleryPhoto[]>(MINE_KEY) ?? []), []);
@@ -111,6 +152,13 @@ export function Gallery() {
 
   async function upload(files: FileList | null, input: HTMLInputElement | null) {
     if (!files?.length) return;
+    // Turned away synchronously, before the first await: see `busy`. The picker
+    // is handed back so the guest's choice is not left sitting in an input that
+    // will never be read again.
+    if (busy.current) {
+      if (input) input.value = "";
+      return;
+    }
     setError("");
 
     if (!gallery.cloudName || !gallery.uploadPreset) {
@@ -122,6 +170,10 @@ export function Gallery() {
     const picked = Array.from(files);
     const added: GalleryPhoto[] = [];
     abandoned.current = false;
+    // Claimed here rather than above, so the "photo sharing isn't switched on"
+    // path above does not leave the pickers disabled for the rest of the visit.
+    busy.current = true;
+    setSending(true);
 
     // Whatever happens below — a throw, a timeout, a guest pressing Cancel —
     // the finally clause gives the button and the picker back.
@@ -171,6 +223,8 @@ export function Gallery() {
       }
     } finally {
       request.current = null;
+      busy.current = false;
+      setSending(false);
       setProgress(null);
       setStage("");
       if (input) input.value = "";
@@ -211,16 +265,19 @@ export function Gallery() {
           <button
             type="button"
             onClick={() => libraryInput.current?.click()}
-            disabled={progress !== null}
+            disabled={sending}
             className="btn btn-solid w-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold sm:w-auto"
           >
             <ImageSquare size={18} weight="light" aria-hidden="true" />
-            {progress !== null ? "Sending… " + progress + "%" : gallery.uploadLabel}
+            {/* "Sending…" with no number while the photo is still being shrunk:
+                there is no progress to report until it is on its way, and a
+                percentage that sits at nothing reads as a stall. */}
+            {sending ? (progress !== null ? "Sending… " + progress + "%" : "Sending…") : gallery.uploadLabel}
           </button>
           <button
             type="button"
             onClick={() => cameraInput.current?.click()}
-            disabled={progress !== null}
+            disabled={sending}
             className="btn btn-outline w-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold sm:w-auto"
           >
             <Camera size={18} weight="light" aria-hidden="true" />
@@ -443,7 +500,9 @@ function Card({ photo, index, onOpen }: { photo: GalleryPhoto; index: number; on
               so putting Next's optimiser in front of it would only re-encode it
               (and next/image would need this host in next.config's
               remotePatterns, which it is not in). The srcSet is what keeps a
-              phone off the 640px crop it does not need — see widthsOf. */}
+              phone off the 640px crop it does not need — see srcSetFor. No
+              aspect is passed: THUMB is a c_fill square, so the box edge is the
+              file's real width and the descriptor needs no correcting. */}
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={photo.thumb}
@@ -528,7 +587,16 @@ function Lightbox({
       <motion.img
         key={photo.id}
         src={photo.full}
-        srcSet={srcSetFor(photo.full, [720, 1080, 1440, 1800])}
+        /* The rungs stop at MAX_EDGE, not at FULL's 1800: every photo here was
+           shrunk to MAX_EDGE on the way out of the phone, and c_limit will not
+           upscale, so an 1800 rung would be handed back the 1600 file under a
+           descriptor claiming 1800 — the same false promise this call is here
+           to put right, and a wasted rung besides. */
+        srcSet={
+          photo.width && photo.height
+            ? srcSetFor(photo.full, [720, 1080, 1360, MAX_EDGE], photo.width / photo.height)
+            : undefined
+        }
         sizes="100vw"
         alt={photo.by ? "Photo shared by " + photo.by : "Photo shared by a guest"}
         className="max-h-[82dvh] max-w-full rounded-xl object-contain shadow-[0_30px_80px_-40px_rgba(0,0,0,0.9)]"

@@ -97,17 +97,30 @@ function Track({ groups, label }: { groups: readonly Group[]; label: string }) {
     max.current = el.scrollWidth - el.clientWidth;
     pad.current = parseFloat(getComputedStyle(el).scrollPaddingLeft) || 0;
     const origin = el.getBoundingClientRect().left - el.scrollLeft;
-    // Cards carry data-group. display: contents leaves the phone group wrapper
-    // boxless, and from md up a group is tagged alongside its two halves — so
-    // keep the first, leftmost tag for each group and skip the rest.
-    const seen = new Set<number>();
+    /*
+     * Cards carry data-group, and every one that has a box becomes a stop. The
+     * boxless ones are skipped: on a phone a two-part group's wrapper is
+     * display: contents, so it has no position of its own while each of its
+     * halves is a card on the canvas in its own right.
+     *
+     * Each half needs its own stop. Keeping only the leftmost tag per group —
+     * which this did, to give goTo() the group's starting edge — left the
+     * Traditional Wedding card with no stop at all, and at 82vw cards its snap
+     * position is very nearly equidistant between Bafoussam's stop behind it
+     * and Limbe's ahead; `scroll-snap-type: proximity` does not promise to
+     * land on it, and a few pixels either way lit the Limbe dot while a guest
+     * was still reading Bafoussam. Duplicates per group are harmless instead:
+     * both of these stops carry the same group, so whichever is nearest lights
+     * the same dot, and goTo() takes the first — querySelectorAll is in
+     * document order, so that is still the leftmost.
+     */
     const next: { left: number; group: number }[] = [];
     for (const card of el.querySelectorAll<HTMLElement>("[data-group]")) {
       if (!card.offsetWidth) continue;
-      const group = Number(card.dataset.group ?? 0);
-      if (seen.has(group)) continue;
-      seen.add(group);
-      next.push({ left: card.getBoundingClientRect().left - origin, group });
+      next.push({
+        left: card.getBoundingClientRect().left - origin,
+        group: Number(card.dataset.group ?? 0),
+      });
     }
     stops.current = next;
   }, []);
