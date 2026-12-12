@@ -8,6 +8,7 @@ import { OpeningCover } from "./sections/OpeningCover";
 import { Families } from "./sections/Families";
 import { InvitationText } from "./sections/InvitationText";
 import { Story } from "./sections/Story";
+import { Interlude } from "./sections/Interlude";
 import { Countdown } from "./sections/Countdown";
 import { WeddingParty } from "./sections/WeddingParty";
 import { Rsvp } from "./sections/Rsvp";
@@ -60,6 +61,7 @@ export function InvitationExperience() {
         <Families />
         <InvitationText />
         <Story />
+        <Interlude />
         <Countdown />
         <Celebrations />
         <Programme />

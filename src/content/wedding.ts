@@ -314,6 +314,23 @@ export const wedding = {
     ] satisfies { title: string; image: ImageAsset; paragraphs: string[] }[],
   },
 
+  /* ── 4b. The interlude ──────────────────────────────────────── */
+  /**
+   * One photograph, held on its own between the story and the practical half of
+   * the invitation — the pause before the dates, the venues and the dress codes
+   * start. There is no heading: the quote is the only words, so change `quote`
+   * and `caption` and nothing else moves.
+   */
+  interlude: {
+    image: {
+      src: "/images/interlude.jpg",
+      alt: "Arnold kissing Sandra’s forehead beneath a floral arch, by candlelight",
+      label: "Interlude photo",
+    } satisfies ImageAsset,
+    quote: "we chose each other",
+    caption: "Sandra & Arnold",
+  },
+
   /* ── 5. Countdown ───────────────────────────────────────────────────────── */
   countdown: {
     heading: "Save the dates",
@@ -400,6 +417,8 @@ export const wedding = {
                 name: "Main Reception",
                 venue: "ACE Events Center, Bota",
                 time: "6:30 PM – 7:30 PM",
+                /** What that window is for, shown beside the time on the card. */
+                timeNote: "Guest Arrival",
                 start: "2027-02-20T18:30:00+01:00",
                 end: "2027-02-20T19:30:00+01:00",
                 mapsQuery: "ACE Events Center, Bota, Limbe, Cameroon",
@@ -444,6 +463,7 @@ export const wedding = {
           name: string;
           venue: string;
           time: string;
+          timeNote?: string;
           start: string;
           end: string;
           mapsQuery: string;
@@ -709,7 +729,7 @@ export const wedding = {
     heading: "Gifts & contributions",
     subtitle: "Only if you have asked — your presence is the gift.",
     intro:
-      "Your presence at our celebrations is the greatest gift of all. For those who have asked how they can give, a contribution towards our new home and our first year together would mean the world.",
+      "Your presence and prayers are the greatest gifts we could ask for. As we currently reside overseas, we kindly encourage monetary gifts instead of physical presents. May God bless you abundantly for your love, generosity and support.",
     /** Amounts are shown as e.g. "FCFA 25,000" */
     currency: { symbol: "FCFA ", thousandsSeparator: "," },
     /** The amounts offered as pills; guests can also type their own */

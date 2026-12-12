@@ -82,7 +82,15 @@ function EventCard({ event: e, delay }: { event: CelebrationEvent; delay: number
         </p>
         <p className="flex items-start gap-2.5">
           <Clock size={18} weight="light" className="mt-0.5 shrink-0 text-gold" aria-hidden="true" />
-          <span>{e.time || <span className="italic text-stone">Time to be announced</span>}</span>
+          {/* The reception's 6:30–7:30 window is the arrival, not the whole
+              evening, so the card says which — a muted second line rather than
+              a parenthesis, so the time itself still reads at a glance. */}
+          <span>
+            {e.time || <span className="italic text-stone">Time to be announced</span>}
+            {"timeNote" in e && e.timeNote ? (
+              <span className="mt-0.5 block text-[0.78rem] uppercase tracking-[0.16em] text-taupe">{e.timeNote}</span>
+            ) : null}
+          </span>
         </p>
       </div>
 

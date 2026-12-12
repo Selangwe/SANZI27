@@ -12,6 +12,14 @@ a photo. A missing file falls back to a labelled placeholder.
 | `story-2.jpg`  | "The Proposal"                      | 4:5             | ✅       |
 | `story-3.jpg`  | "How He Changed My Engagement Ring" | 4:5             | ✅       |
 | `story-4.jpg`  | "The Next Chapter"                  | 4:5             | ✅       |
+| `interlude.jpg`| the dark interlude band             | 4:5             | ✅       |
+
+`interlude.jpg` is the one photo on the dark band between "Our Journey" and
+"Save the dates". Cut it 4:5: a phone frames it exactly as delivered, and the
+wider 3:4 window on a desktop takes three percent off each side, so keep
+nothing that matters against the left and right edges. It also eases down from
+a 12% zoom as the band scrolls past, which costs nothing at rest but does mean
+the picture is briefly tighter than the file.
 
 `families.jpg` is masked into an arch (`rounded-t-full`), so keep faces near the
 centre — the top corners are cut away.
