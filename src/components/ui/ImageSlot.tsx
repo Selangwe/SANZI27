@@ -54,8 +54,29 @@ export function ImageSlot({
           fetchPriority={priority ? "high" : undefined}
           onLoad={() => setStatus("loaded")}
           onError={() => setStatus("error")}
-          className={`object-cover transition-opacity duration-700 ${
-            status === "loaded" ? "opacity-100" : "opacity-0"
+          /*
+           * A photograph eases up to size as it fades in, so one arriving late
+           * on a slow connection settles instead of snapping into the frame.
+           * The scale rides the cross-fade that was already here — one
+           * transition, 700ms, and `scale` rather than `transform` so it stays
+           * clear of anything a parent is animating.
+           *
+           * The 3% overshoot is clipped, not spilled: the wrapper above is
+           * overflow-hidden. And where this sits inside a parent that is itself
+           * scaling (the cover hero, which scroll-links 1.15 → 1), the two
+           * simply multiply for the moment the photo is loading, then settle to
+           * the parent's own value.
+           *
+           * motion-reduce because this is a CSS transition, which MotionConfig
+           * does not reach. It narrows the list back to opacity rather than
+           * switching transitions off: the cross-fade is what this slot has
+           * always done, and a guest who asked for less motion should lose only
+           * what is new — the scale — not have a photograph snap in where it
+           * used to fade. The resting scale is pinned in the same breath, so
+           * there is nothing to animate away from on the first frame.
+           */
+          className={`object-cover transition-[opacity,scale] duration-700 motion-reduce:scale-100 motion-reduce:transition-opacity ${
+            status === "loaded" ? "scale-100 opacity-100" : "scale-[1.03] opacity-0"
           } ${imgClassName}`}
         />
       )}

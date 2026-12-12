@@ -57,7 +57,13 @@ export function Families() {
             them there is nothing to tuck into — so the pull is dropped on a
             phone and kept, smaller, from sm up where the title is 7xl and the
             dome still rises into it. */}
-        <Reveal delay={0.1} className="mx-auto mt-2 w-[78%] sm:-mt-2 sm:w-[84%]">
+        {/* The arch comes to rest from slightly too large rather than sliding
+            up into place. zoom is the one arrival whose hidden state carries
+            neither a y nor a rotate, which is what this photograph needs: the
+            sm:-mt-2 below tucks the dome up under the title, and both tilt
+            (3.5°) and the default rise would visibly break that alignment on
+            the way in. */}
+        <Reveal delay={0.1} kind="zoom" className="mx-auto mt-2 w-[78%] sm:-mt-2 sm:w-[84%]">
           <div className="relative aspect-[3/4] overflow-hidden rounded-t-full shadow-[0_24px_50px_-28px_rgba(18,20,19,0.38)]">
             {/* A column of min(28rem, 100vw less the Section gutters, which
                 are 1.25rem a side below 400px and 1.5rem above), of which the

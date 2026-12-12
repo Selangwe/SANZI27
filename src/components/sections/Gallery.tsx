@@ -318,7 +318,7 @@ export function Gallery() {
             <button
               type="button"
               onClick={stop}
-              className="-mr-2 flex min-h-11 shrink-0 items-center px-2 text-[0.62rem] uppercase tracking-[0.2em] text-stone underline decoration-sand underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
+              className="press -mr-2 flex min-h-11 shrink-0 items-center px-2 text-[0.62rem] uppercase tracking-[0.2em] text-stone underline decoration-sand underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
             >
               Cancel
             </button>
@@ -530,7 +530,7 @@ function Arrow({ dir, onClick, disabled }: { dir: 1 | -1; onClick: () => void; d
       onClick={onClick}
       disabled={disabled}
       aria-label={dir === 1 ? "Next photos" : "Previous photos"}
-      className={`absolute top-1/2 hidden h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-sand bg-ivory text-ink shadow-[0_8px_20px_-12px_rgba(18,20,19,0.45)] transition-opacity sm:flex ${
+      className={`press absolute top-1/2 hidden h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-sand bg-ivory text-ink shadow-[0_8px_20px_-12px_rgba(18,20,19,0.45)] transition-[opacity,scale] sm:flex ${
         dir === 1 ? "-right-4" : "-left-4"
       } ${disabled ? "pointer-events-none opacity-0" : "opacity-100 hover:border-stone"}`}
     >
@@ -616,7 +616,7 @@ function Lightbox({
         type="button"
         onClick={onClose}
         aria-label="Close"
-        className="absolute right-4 top-[max(1rem,env(safe-area-inset-top))] flex h-12 w-12 items-center justify-center rounded-full bg-ivory/15 text-ivory focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ivory"
+        className="press absolute right-4 top-[max(1rem,env(safe-area-inset-top))] flex h-12 w-12 items-center justify-center rounded-full bg-ivory/15 text-ivory focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ivory"
       >
         <X size={18} weight="light" aria-hidden="true" />
       </button>
@@ -643,7 +643,7 @@ function StepButton({ side, onClick }: { side: "left" | "right"; onClick: () => 
       aria-label={side === "right" ? "Next photo" : "Previous photo"}
       // Shown on phones too: there is no keyboard there, and closing the photo
       // to open the next one was the only way through the wall.
-      className={`absolute top-1/2 flex h-12 w-12 -translate-y-1/2 items-center justify-center rounded-full bg-ivory/15 text-ivory focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ivory ${
+      className={`press absolute top-1/2 flex h-12 w-12 -translate-y-1/2 items-center justify-center rounded-full bg-ivory/15 text-ivory focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ivory ${
         side === "right" ? "right-2 sm:right-4" : "left-2 sm:left-4"
       }`}
     >

@@ -65,8 +65,23 @@ function Chapter({
         <h3 className="mt-3 font-display text-[1.6rem] font-semibold leading-tight text-ink sm:text-4xl">{title}</h3>
       </Reveal>
 
+      {/* Each photograph enters from the side it lives on, so the chapters
+          alternate their approach down the section as they alternate their
+          columns — `flip` already knows which side that is. drift's hidden
+          state is x: ±(y × 1.6), so "left" starts it left of its resting place
+          and it travels right into position. A transform cannot disturb grid
+          placement, so the row and column starts below are untouched, and the
+          45px of travel cannot raise a sideways scrollbar because html is
+          already overflow-x: clip. */}
       <Reveal
         delay={0.08}
+        kind="drift"
+        from={flip ? "left" : "right"}
+        // For drift, `y` is the travel. The default 28 slides the photograph
+        // 45px, a fifth of the frame's own width on a 320px phone — and on a
+        // phone there are no columns for the direction to mean anything. 18
+        // gives 29px: a drift rather than a carousel.
+        y={18}
         className={`photo-frame relative max-w-sm md:row-span-2 md:row-start-1 md:self-start ${
           flip ? "md:col-start-1" : "md:col-start-2"
         }`}

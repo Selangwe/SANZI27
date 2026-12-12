@@ -286,7 +286,12 @@ function Arrow({ dir, onClick, disabled }: { dir: 1 | -1; onClick: () => void; d
       // same green as the chips and is the more visible of the two anyway (2.4:1
       // against the card against sand's 1.4:1). The caret and the hover fill were
       // already the deep sage, and both keep their 6.8:1 either way round.
-      className="flex h-11 w-11 items-center justify-center rounded-full border border-sage bg-ivory text-gold transition-all duration-300 hover:border-gold hover:bg-gold hover:text-ivory disabled:pointer-events-none disabled:opacity-30"
+      //
+      // transition-colors, narrowed from transition-all so it no longer drags
+      // the press squeeze out to the colours' 300ms. The squeeze lands instantly
+      // here either way — a transition-* utility outranks .press's own easing,
+      // being a layer above it — which on a tap is no loss at all.
+      className="press flex h-11 w-11 items-center justify-center rounded-full border border-sage bg-ivory text-gold transition-colors duration-300 hover:border-gold hover:bg-gold hover:text-ivory disabled:pointer-events-none disabled:opacity-30"
     >
       <Caret size={16} weight="light" aria-hidden="true" />
     </button>

@@ -412,6 +412,52 @@
     }
   }
 
+  /* ── Press ───────────────────────────────────────────────────────────────
+     A phone has no hover, so the press is the whole of a control's feedback: a
+     44px target that does not move when a thumb lands on it reads as a dead
+     tap. Every .btn already squeezes on :active; this is for the bare icon
+     buttons that do not wear that class — the ones a guest uses most while
+     looking at the photographs.
+
+     It animates `scale`, not `transform`, for two reasons. Two of these buttons
+     are centred with -translate-y-1/2, which Tailwind v4 emits as the separate
+     `translate` property: a transform would wipe that out and drop them half
+     their own height down the screen for as long as the thumb was down. And
+     .zoom-pulse's keyframes above own `transform`, so staying off it leaves a
+     control free to both breathe and press one day.
+
+     A CSS rule rather than framer-motion, because this is the one mechanism
+     that reaches everywhere: MotionConfig reducedMotion="user" wraps the
+     invitation but not /stay, and no CSS transition anywhere.
+
+     Two things to know before adding it to something:
+
+     Do not put it on a .btn or a .zoom-pulse. Both of those squeeze on :active
+     through `transform`, which is a different property from this `scale`, so
+     the two would compose rather than replace — 0.98 × 0.94 is a 9% lurch, not
+     a press. Those classes already answer a tap on their own.
+
+     An element carrying any transition-* utility of its own overrides the
+     easing above, because Tailwind's utilities are a cascade layer above these
+     components. The squeeze still happens, instantly instead of over 150ms,
+     which on a tap is no loss; add `scale` to that element's own transition
+     utility if it should be eased (the gallery's strip arrow does exactly
+     this, with transition-[opacity,scale]). */
+  .press {
+    transition: scale 0.15s var(--ease-luxe);
+  }
+  .press:active {
+    scale: 0.94;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .press {
+      transition: none;
+    }
+    .press:active {
+      scale: 1;
+    }
+  }
+
   /* Sage-green solid button: the couple's green, dark enough that the 0.7rem
      uppercase label on it clears WCAG AA, with a sage glow beneath. This is the
      invitation's forward motion — Scroll down, Read the chapter, Where to stay
