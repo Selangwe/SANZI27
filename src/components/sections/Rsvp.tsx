@@ -1,7 +1,7 @@
 "use client";
 
 import { Check, WhatsappLogo, X } from "@phosphor-icons/react";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { useEffect, useState } from "react";
 import { wedding } from "@/content/wedding";
 import { readLocal, writeLocal } from "@/lib/storage";
@@ -24,6 +24,7 @@ export function Rsvp() {
   const { rsvp } = wedding;
   const [choice, setChoice] = useState<Choice | null>(null);
   const [saved, setSaved] = useState<Saved | null>(null);
+  const reduce = useReducedMotion();
 
   useEffect(() => setSaved(readLocal<Saved>(STORAGE_KEY)), []);
 
@@ -34,6 +35,7 @@ export function Rsvp() {
     const payload = {
       attending: choice === "accept",
       name: String(form.get("name") ?? "").trim(),
+      phone: String(form.get("phone") ?? "").trim(),
       email: String(form.get("email") ?? "").trim(),
       guests: Number(form.get("guests") ?? 1),
       dietary: String(form.get("dietary") ?? "").trim(),
@@ -60,7 +62,7 @@ export function Rsvp() {
 
   return (
     <Section id="rsvp" className="bg-linen/60">
-      <SectionHeading eyebrow={rsvp.eyebrow} title={rsvp.heading} />
+      <SectionHeading eyebrow={rsvp.eyebrow} title={rsvp.heading} subtitle={rsvp.subtitle} />
       {rsvp.replyBy && (
         <Reveal className="mt-4 text-center">
           <p className="font-display text-lg italic text-stone">{rsvp.replyBy}</p>
@@ -71,12 +73,17 @@ export function Rsvp() {
         <AnimatePresence mode="wait">
           {saved ? (
             <motion.div key="done" {...fade} className="card px-6 py-12 text-center">
-              <p className="names text-5xl text-ink">Thank you{saved.name ? `, ${saved.name.split(" ")[0]}` : ""}</p>
+              <p className="names break-words text-4xl text-ink sm:text-5xl">Thank you{saved.name ? `, ${saved.name.split(" ")[0]}` : ""}</p>
               <p className="mt-4 font-display text-lg italic text-stone">
                 {saved.choice === "accept" ? rsvp.thankYouAccept : rsvp.thankYouDecline}
               </p>
               {saved.whatsappUrl && (
-                <a href={saved.whatsappUrl} target="_blank" rel="noopener noreferrer" className="btn btn-outline mt-7">
+                <a
+                  href={saved.whatsappUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="btn btn-outline mt-7 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
+                >
                   <WhatsappLogo size={16} weight="light" aria-hidden="true" />
                   Open WhatsApp again
                 </a>
@@ -87,7 +94,7 @@ export function Rsvp() {
                   setSaved(null);
                   setChoice(null);
                 }}
-                className="mt-8 text-[0.65rem] uppercase tracking-[0.25em] text-stone underline decoration-sand underline-offset-4 hover:text-ink"
+                className="mt-6 inline-flex min-h-11 items-center justify-center px-4 text-[0.68rem] uppercase tracking-[0.25em] text-stone underline decoration-sand underline-offset-4 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
               >
                 Change my reply
               </button>
@@ -108,23 +115,63 @@ export function Rsvp() {
                   <motion.form
                     key="fields"
                     onSubmit={submit}
-                    initial={{ height: 0, opacity: 0 }}
-                    animate={{ height: "auto", opacity: 1 }}
-                    exit={{ height: 0, opacity: 0 }}
-                    transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
-                    className="overflow-hidden"
+                    // A height animation is not a transform, so MotionConfig's
+                    // reducedMotion leaves it running — it is dropped here instead.
+                    initial={reduce ? { opacity: 0 } : { height: 0, opacity: 0 }}
+                    animate={reduce ? { opacity: 1 } : { height: "auto", opacity: 1 }}
+                    exit={reduce ? { opacity: 0 } : { height: 0, opacity: 0 }}
+                    transition={{ duration: reduce ? 0.3 : 0.5, ease: [0.22, 1, 0.36, 1] }}
+                    className={reduce ? undefined : "overflow-hidden"}
                   >
                     <div className="space-y-4 pt-8">
+                      {/* Every control carries text-base: under 16px, Safari zooms the
+                          whole page the moment a guest taps into a field. */}
                       <Field label="Full name">
-                        <input name="name" required autoComplete="name" className="field" placeholder="Your name" />
+                        <input
+                          name="name"
+                          type="text"
+                          required
+                          autoComplete="name"
+                          autoCapitalize="words"
+                          enterKeyHint="next"
+                          maxLength={120}
+                          className="field text-base"
+                          placeholder="Your name"
+                        />
+                      </Field>
+                      <Field label="Phone or WhatsApp (optional)">
+                        {/* type=tel brings up the keypad rather than the alphabet */}
+                        <input
+                          name="phone"
+                          type="tel"
+                          inputMode="tel"
+                          autoComplete="tel"
+                          autoCorrect="off"
+                          enterKeyHint="next"
+                          maxLength={25}
+                          className="field text-base"
+                          placeholder="+237 6 00 00 00 00"
+                        />
                       </Field>
                       <Field label="Email (optional)">
-                        <input name="email" type="email" autoComplete="email" className="field" placeholder="you@example.com" />
+                        <input
+                          name="email"
+                          type="email"
+                          inputMode="email"
+                          autoComplete="email"
+                          autoCapitalize="none"
+                          autoCorrect="off"
+                          spellCheck={false}
+                          enterKeyHint="next"
+                          maxLength={200}
+                          className="field text-base"
+                          placeholder="you@example.com"
+                        />
                       </Field>
                       {choice === "accept" && (
                         <>
                           <Field label="Number of guests (including you)">
-                            <select name="guests" className="field" defaultValue="1">
+                            <select name="guests" className="field font-sans text-base" defaultValue="1">
                               {Array.from({ length: rsvp.maxGuests }, (_, i) => (
                                 <option key={i + 1} value={i + 1}>
                                   {i + 1}
@@ -133,14 +180,31 @@ export function Rsvp() {
                             </select>
                           </Field>
                           <Field label="Dietary requirements">
-                            <input name="dietary" className="field" placeholder="Allergies, vegetarian…" />
+                            <input
+                              name="dietary"
+                              type="text"
+                              autoCapitalize="sentences"
+                              enterKeyHint="next"
+                              maxLength={200}
+                              className="field text-base"
+                              placeholder="Allergies, vegetarian…"
+                            />
                           </Field>
                         </>
                       )}
                       <Field label="A note for the couple (optional)">
-                        <textarea name="message" rows={3} className="field resize-none" />
+                        <textarea
+                          name="message"
+                          rows={3}
+                          autoCapitalize="sentences"
+                          maxLength={1000}
+                          className="field resize-none font-sans text-base"
+                        />
                       </Field>
-                      <button type="submit" className="btn btn-solid w-full">
+                      <button
+                        type="submit"
+                        className="btn btn-solid w-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
+                      >
                         <WhatsappLogo size={17} weight="light" aria-hidden="true" />
                         {rsvp.submitLabel}
                       </button>
@@ -172,7 +236,7 @@ function ChoiceButton({
       type="button"
       onClick={onClick}
       aria-pressed={active}
-      className={`flex min-h-16 items-center justify-center gap-3 rounded-lg border px-4 text-[0.68rem] font-medium uppercase tracking-[0.2em] transition-colors duration-300 ${
+      className={`flex min-h-16 items-center justify-center gap-3 rounded-lg border px-4 font-sans text-[0.68rem] font-medium uppercase tracking-[0.2em] transition-colors duration-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold active:scale-[0.99] ${
         active
           ? "border-cocoa bg-cocoa text-ivory shadow-[0_8px_20px_-10px_rgba(18,20,19,0.45)]"
           : "border-sand bg-ivory text-ink hover:border-stone"
@@ -191,7 +255,7 @@ function ChoiceButton({
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <label className="block">
-      <span className="mb-1.5 block text-[0.62rem] uppercase tracking-[0.22em] text-stone">{label}</span>
+      <span className="mb-1.5 block text-[0.7rem] uppercase tracking-[0.2em] text-stone">{label}</span>
       {children}
     </label>
   );
@@ -201,6 +265,7 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
 function whatsappLink(r: {
   attending: boolean;
   name: string;
+  phone: string;
   email: string;
   guests: number;
   dietary: string;
@@ -213,6 +278,7 @@ function whatsappLink(r: {
     `Reply: ${r.attending ? rsvp.acceptLabel : rsvp.declineLabel}`,
     r.attending && `Guests (incl. me): ${r.guests}`,
     r.attending && r.dietary && `Dietary: ${r.dietary}`,
+    r.phone && `Phone: ${r.phone}`,
     r.email && `Email: ${r.email}`,
     r.message && `\nNote: ${r.message}`,
   ]);

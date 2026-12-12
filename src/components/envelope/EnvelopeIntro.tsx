@@ -61,6 +61,8 @@ export function EnvelopeIntro({ onComplete }: { onComplete: () => void }) {
   const [forceReady, setForceReady] = useState(false);
   const onLayerSettled = useCallback(() => setSettledCount((n) => n + 1), []);
   const ready = settledCount >= LAYER_COUNT || forceReady;
+  /** A tap that arrived before the layers had settled, waiting to be honoured */
+  const tapped = useRef(false);
 
   useEffect(() => {
     const t = setTimeout(() => setForceReady(true), 2500);
@@ -68,7 +70,14 @@ export function EnvelopeIntro({ onComplete }: { onComplete: () => void }) {
   }, []);
 
   const open = useCallback(async () => {
-    if (phase !== "idle" || !ready) return;
+    if (phase !== "idle") return;
+    // On a slow connection the layers can still be loading when a guest taps.
+    // Remember the tap instead of swallowing it: nobody should have to work
+    // out that the invitation wanted a second try.
+    if (!ready) {
+      tapped.current = true;
+      return;
+    }
     setPhase("opening");
 
     /*
@@ -99,16 +108,10 @@ export function EnvelopeIntro({ onComplete }: { onComplete: () => void }) {
     // 1. Crest: glint → lift → fade, one tween
     animate(
       "[data-seal]",
-      reduceMotion
-        ? { opacity: 0 }
-        : {
-            scale: [1, 1.08, 1.18],
-            y: [0, -6, -40],
-            opacity: [1, 1, 0],
-            filter: ["brightness(1)", "brightness(1.4)", "brightness(1)"],
-          },
+      reduceMotion ? { opacity: 0 } : { scale: [1, 1.08, 1.18], y: [0, -6, -40], opacity: [1, 1, 0] },
       { duration: at(0.65), ease: "easeInOut", times: [0, 0.3, 1] },
     );
+    if (!reduceMotion) animate("[data-glint]", { opacity: [0, 0.8, 0] }, { duration: at(0.5), ease: "easeInOut" });
 
     // 2. Flap swings toward the viewer on its top hinge and folds back point-up
     const flapStart = at(0.2);
@@ -149,22 +152,51 @@ export function EnvelopeIntro({ onComplete }: { onComplete: () => void }) {
     onComplete();
   }, [acrylic, animate, phase, ready, reduceMotion, onComplete]);
 
+  /*
+   * Scrolling stays locked until onComplete() runs, so it has to run however
+   * the timeline ends: an animation whose element has gone rejects its
+   * promise, and a guest would then be stranded on a screen that will not
+   * move. Handing the page over early is the better failure.
+   */
+  const tap = useCallback(() => void open().catch(onComplete), [open, onComplete]);
+
+  // Honour a tap that came in while the layers were still loading.
+  useEffect(() => {
+    if (ready && tapped.current) {
+      tapped.current = false;
+      tap();
+    }
+  }, [ready, tap]);
+
   const onKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === "Enter" || e.key === " ") {
       e.preventDefault();
-      open();
+      tap();
     }
   };
 
   const { partnerOne, partnerTwo, monogramLetters } = wedding.couple;
   const { images, eyebrow, tapHint } = wedding.envelope;
   const face = { backfaceVisibility: "hidden", WebkitBackfaceVisibility: "hidden" } as const;
-  const artSizes = "(max-width: 640px) 90vw, 520px";
+
+  /*
+   * The stage is min(94vw, 560px, 70svh) wide (see the control below), so
+   * these follow the same three cases rather than letting the browser assume the
+   * whole viewport width. The paper layers are 91% of the stage and the crest
+   * 31% of it, which on a phone held upright is about 330 and 115 CSS px —
+   * a flat "90vw" made phones fetch the desktop crest for a thumbnail.
+   * The height clause catches a phone turned sideways, where the stage is
+   * capped by the viewport's height, not its width.
+   */
+  const artSizes = "(max-height: 480px) 64vh, (min-width: 640px) 510px, 85vw";
+  const crestSizes = "(max-height: 480px) 90px, (min-width: 640px) 175px, 120px";
 
   return (
     <motion.div
       ref={scope}
-      className="paper fixed inset-0 z-50 flex flex-col items-center justify-center overflow-hidden px-3"
+      // The side padding also clears the notch, which is on the long edge:
+      // sideways, a phone's cut-out would otherwise sit over the envelope.
+      className="paper fixed inset-0 z-50 flex flex-col items-center justify-center overflow-hidden px-[max(0.75rem,env(safe-area-inset-left),env(safe-area-inset-right))]"
       exit={{ opacity: 0 }}
       transition={{ duration: 0.35 }}
     >
@@ -206,14 +238,32 @@ export function EnvelopeIntro({ onComplete }: { onComplete: () => void }) {
               : { duration: 0.4 },
         }}
       >
+        {/*
+          The whole envelope is the control: at least 250 px square on any
+          phone, so it clears the 44 px minimum many times over.
+
+          Its width is capped at 70svh rather than 100dvh. svh is the viewport
+          with the browser's toolbar showing, so the envelope plus the names
+          above it and the hint below it still fit when iOS Safari's toolbar
+          slides back in; and 70% leaves room for that type, which 100dvh did
+          not — a phone turned sideways is only about 390 px tall, and the old
+          cap let the stage take all of it and push the hint off the screen.
+
+          The native tap highlight is off, so active: gives the tap its own
+          acknowledgement. It transitions the `scale` property rather than
+          `transform`, which the sequence animates: a transition on transform
+          would try to ease every frame the sequence writes and smear it.
+        */}
         <div
           data-envelope
           role="button"
-          tabIndex={0}
+          tabIndex={phase === "idle" ? 0 : -1}
           aria-label="Open the invitation"
-          onClick={open}
+          aria-busy={!ready}
+          aria-disabled={phase !== "idle"}
+          onClick={tap}
           onKeyDown={onKeyDown}
-          className="relative aspect-[447/315] w-[min(94vw,560px,100dvh)] cursor-pointer outline-none [-webkit-tap-highlight-color:transparent] focus-visible:ring-2 focus-visible:ring-gold/60 focus-visible:ring-offset-8 focus-visible:ring-offset-cream"
+          className="relative aspect-[447/315] w-[min(94vw,560px,70svh)] cursor-pointer outline-none transition-[scale] duration-150 [-webkit-tap-highlight-color:transparent] active:scale-[0.985] focus-visible:ring-2 focus-visible:ring-gold/60 focus-visible:ring-offset-8 focus-visible:ring-offset-cream"
           style={{ perspective: 1400 }}
         >
           {/* Ground shadow under the envelope's rectangle */}
@@ -273,10 +323,13 @@ export function EnvelopeIntro({ onComplete }: { onComplete: () => void }) {
               height: pct(BODY.bottom - BODY.top, ART.h),
             }}
           >
+            {/* The largest thing on the screen, so this is the one layer worth
+                a preload hint in the <head>; the rest load eagerly behind it. */}
             <LayerImage
               src={images.body}
               sizes={artSizes}
               fit="fill"
+              preload
               fallback={<EnvelopeBodyArt variant="noir" />}
               onSettled={onLayerSettled}
             />
@@ -323,9 +376,24 @@ export function EnvelopeIntro({ onComplete }: { onComplete: () => void }) {
             <motion.div data-seal className="absolute inset-0">
               <LayerImage
                 src={images.seal}
-                sizes="200px"
+                sizes={crestSizes}
                 fallback={<Crest letter={monogramLetters} finish="mirror" className="h-full w-full" />}
                 onSettled={onLayerSettled}
+              />
+              {/* The glint, as a wash of light over the crest rather than a
+                  brightness() filter on it: the crest carries an SVG filter of
+                  its own (gold mirror acrylic has thickness and a shadow), and
+                  animating a filter on top of that re-runs the whole chain on
+                  every frame — a few hundred milliseconds of dropped frames on
+                  a low-end phone, right at the moment the guest has just
+                  tapped. Fading a layer is work the compositor does for free. */}
+              <div
+                data-glint
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 opacity-0"
+                style={{
+                  background: "radial-gradient(ellipse at 42% 34%, rgba(255,246,214,0.9), rgba(255,246,214,0) 62%)",
+                }}
               />
             </motion.div>
           </div>
@@ -357,16 +425,30 @@ export function EnvelopeIntro({ onComplete }: { onComplete: () => void }) {
  * after the SANZI programme artwork. Each cluster is a heap of overlapping
  * puffs whose outlines are roughened by turbulence and softened, so they read
  * as painted mist. Clusters are anchored to the corners and sides with their
- * own proportions, so they keep their shape on any screen. Static, on their
- * own layers, so they cost nothing while the envelope animates.
+ * own proportions, so they keep their shape on any screen.
+ *
+ * They never move, so they cost nothing once painted — but painting them is
+ * not free (see the filter), and it happens before the guest sees anything.
+ * If phones still arrive slowly, the next step is to bake the whole layer to
+ * a single WebP rather than to trim it further.
  */
 function EdgeClouds() {
   return (
     <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
       <svg width="0" height="0" className="absolute">
         <defs>
+          {/*
+            feTurbulence is the most expensive thing on this screen: the noise
+            is generated per octave, at device pixels, for every cloud bank
+            that uses the filter — six of them, the largest 660 px wide, which
+            on a 3× Android screen is a 2000 px field of noise each. Two
+            octaves is all the displacement needs at this scale (the puffs are
+            only being roughened, not textured), and halves that work. The
+            region stays generous: the displacement moves edges by 13 user
+            units, so a tighter box would cut the raggedness off square.
+          */}
           <filter id="sage-wash" x="-20%" y="-20%" width="140%" height="140%">
-            <feTurbulence type="fractalNoise" baseFrequency="0.05" numOctaves="4" seed="11" result="noise" />
+            <feTurbulence type="fractalNoise" baseFrequency="0.05" numOctaves="2" seed="11" result="noise" />
             <feDisplacementMap in="SourceGraphic" in2="noise" scale="13" xChannelSelector="R" yChannelSelector="G" result="ragged" />
             <feGaussianBlur in="ragged" stdDeviation="2.6" />
           </filter>
@@ -400,7 +482,10 @@ function Cloud({ className = "", mirror = false }: { className?: string; mirror?
   return (
     <svg
       viewBox="0 0 160 100"
-      className={`absolute aspect-[16/10] [will-change:transform] ${className}`}
+      // No will-change: a cloud never moves, and asking for a compositing
+      // layer only pins its filtered bitmap in memory — six of those is real
+      // pressure on a phone with 2 GB of RAM.
+      className={`absolute aspect-[16/10] ${className}`}
       style={mirror ? { scale: "-1 1" } : undefined}
     >
       <g filter="url(#sage-wash)">

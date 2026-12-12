@@ -21,23 +21,35 @@ export function Families() {
         <Reveal className="relative z-10 w-full">
           {/* Near-black like every other section title: sage is an accent here,
               not a headline colour */}
-          <h2 className="font-tall text-[3.4rem] uppercase leading-[0.9] tracking-[-0.01em] text-ink sm:text-7xl">
+          {/* 3.4rem filled a 320px screen almost edge to edge, so the big step
+              is left to sm: upwards where there is room for it */}
+          <h2 className="font-tall text-[2.7rem] uppercase leading-[0.9] tracking-[-0.01em] text-ink sm:text-7xl">
             {families.title}
           </h2>
         </Reveal>
 
         <Reveal delay={0.1} className="-mt-3 w-[84%] sm:-mt-4">
           <div className="relative aspect-[3/4] overflow-hidden rounded-t-full shadow-[0_24px_50px_-28px_rgba(18,20,19,0.38)]">
-            <ImageSlot image={families.image} sizes="(max-width: 768px) 84vw, 380px" />
+            {/* The arch is 84% of a column that is itself min(28rem, 100vw less
+                the Section gutters), so below 496px it is 84vw minus the gutters
+                rather than 84vw — within a percent of the real box either side
+                of the 400px point where the gutter widens */}
+            <ImageSlot image={families.image} sizes="(max-width: 496px) calc(84vw - 36px), 380px" />
           </div>
         </Reveal>
 
         <Reveal delay={0.15} className="mt-8">
-          <p className="names text-[3.2rem] leading-tight text-ink">
+          <p className="names text-[2.6rem] leading-tight text-ink sm:text-[3.2rem]">
             {partnerOne.firstName} <span className="text-[0.85em]">&amp;</span> {partnerTwo.firstName}
           </p>
-          <p className="mt-2 font-display text-lg uppercase tracking-[0.14em] text-ink/85">{event.displayDate}</p>
-          <p className="mt-1 font-display text-lg tracking-[0.08em] text-stone">{venue.name}</p>
+          {/* Both lines are long and widely tracked: at text-lg "16 to 21 February
+              2027" and "Bafoussam & Limbe" each wrapped on a 320px screen */}
+          <p className="mt-2 font-display text-[0.95rem] uppercase tracking-[0.1em] text-ink/85 sm:text-lg sm:tracking-[0.14em]">
+            {event.displayDate}
+          </p>
+          <p className="mt-1 font-display text-base tracking-[0.06em] text-stone sm:text-lg sm:tracking-[0.08em]">
+            {venue.name}
+          </p>
         </Reveal>
 
         <Reveal delay={0.2} className="mt-16 w-full">

@@ -21,6 +21,7 @@ export async function POST(request: Request) {
       attending,
       name,
       guests,
+      phone: cleanString(data.phone, 40),
       email: cleanString(data.email, 200),
       dietary: cleanString(data.dietary),
       message: cleanString(data.message, 1000),

@@ -30,7 +30,7 @@ export function StayPage() {
       <header className="mx-auto w-full max-w-5xl px-6 pt-8">
         <Link
           href="/#celebrations"
-          className="inline-flex min-h-11 items-center gap-2 text-[0.7rem] font-medium uppercase tracking-[0.2em] text-gold hover:text-ink"
+          className="inline-flex min-h-11 items-center gap-2 text-[0.7rem] font-medium uppercase tracking-[0.2em] text-gold hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
         >
           <ArrowLeft size={16} weight="light" aria-hidden="true" />
           Back to the invitation
@@ -65,32 +65,53 @@ export function StayPage() {
 function AreaBlock({ area }: { area: Area }) {
   // null = the venue; otherwise the index of the selected hotel
   const [selected, setSelected] = useState<number | null>(0);
+  // A Google Maps embed is a megabyte or so of someone's data bundle, and it
+  // reloads each time the pin moves. Most guests only want the hotel list, so
+  // the map waits to be asked for — once per city, then it stays.
+  const [mapAsked, setMapAsked] = useState(false);
   const query = selected === null ? area.venue.mapsQuery : area.hotels[selected].mapsQuery;
   const label = selected === null ? area.venue.name : area.hotels[selected].name;
 
   return (
     <section aria-labelledby={`stay-${area.city}`}>
       <Reveal className="text-center">
-        <h2 id={`stay-${area.city}`} className="names text-6xl leading-none text-ink">
+        <h2 id={`stay-${area.city}`} className="names break-words text-[2.6rem] leading-none text-ink sm:text-6xl">
           {area.city}
         </h2>
         <p className="mt-3 text-[0.66rem] font-medium uppercase tracking-[0.24em] text-gold">{area.when}</p>
       </Reveal>
 
       <div className="mt-8 grid gap-6 md:grid-cols-[1.15fr_1fr] md:items-start">
-        {/* The map stays in view while the list scrolls (phones and desktop) */}
-        <div className="sticky top-2 z-10 md:top-6">
+        {/* From md up the map stays in view while the list scrolls; on a phone
+            it does not, where it would cover half the screen the whole way down. */}
+        <div className="md:sticky md:top-6 md:z-10">
           <div className="card overflow-hidden p-1.5">
             <div className="relative aspect-[16/10] overflow-hidden rounded-[0.7rem] bg-linen md:aspect-square">
-              <iframe
-                key={query}
-                title={`Map showing ${label}`}
-                src={embedUrl(query)}
-                className="absolute inset-0 h-full w-full border-0"
-                loading="lazy"
-                referrerPolicy="no-referrer-when-downgrade"
-                allowFullScreen
-              />
+              {mapAsked ? (
+                <iframe
+                  key={query}
+                  title={`Map showing ${label}`}
+                  src={embedUrl(query)}
+                  className="absolute inset-0 h-full w-full border-0"
+                  loading="lazy"
+                  referrerPolicy="no-referrer-when-downgrade"
+                  allowFullScreen
+                />
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setMapAsked(true)}
+                  className="absolute inset-0 flex flex-col items-center justify-center gap-2 px-6 text-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
+                >
+                  <MapPin size={26} weight="light" className="text-gold" aria-hidden="true" />
+                  <span className="text-[0.66rem] font-medium uppercase tracking-[0.24em] text-gold">
+                    Show the map
+                  </span>
+                  <span className="max-w-[18rem] text-xs leading-relaxed text-stone">
+                    Google Maps loads when you tap it, so it uses none of your data until then.
+                  </span>
+                </button>
+              )}
             </div>
             <p className="flex items-center gap-2 px-3 py-2.5 text-sm text-ink/80">
               <MapPin size={16} weight="fill" className="shrink-0 text-gold" aria-hidden="true" />
@@ -154,7 +175,7 @@ function PlaceRow({
         type="button"
         onClick={onSelect}
         aria-pressed={active}
-        className="flex flex-1 items-start gap-4 text-left"
+        className="flex min-w-0 flex-1 items-start gap-4 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
       >
         <span
           className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full ring-1 transition-colors ${
@@ -163,9 +184,11 @@ function PlaceRow({
         >
           <Icon size={18} weight={active ? "fill" : "light"} aria-hidden="true" />
         </span>
-        <span>
-          <span className="block font-display text-xl font-semibold leading-tight text-ink">{name}</span>
-          <span className="mt-1 block text-[0.92rem] leading-relaxed text-ink/75">{description}</span>
+        {/* min-w-0 so a long hotel line wraps instead of widening the card past
+            the screen — the narrowest phone here is 320px. */}
+        <span className="min-w-0">
+          <span className="block break-words font-display text-xl font-semibold leading-tight text-ink">{name}</span>
+          <span className="mt-1 block break-words text-[0.92rem] leading-relaxed text-ink/75">{description}</span>
           <span className="mt-2 block text-[0.62rem] font-medium uppercase tracking-[0.22em] text-gold">
             {active ? "On the map" : "Show on map"}
           </span>
@@ -176,7 +199,7 @@ function PlaceRow({
         target="_blank"
         rel="noopener noreferrer"
         aria-label={`Directions to ${name} in Google Maps`}
-        className="flex h-11 w-11 shrink-0 items-center justify-center self-center rounded-full text-gold ring-1 ring-gold/30 transition-colors hover:bg-gold/10"
+        className="flex h-11 w-11 shrink-0 items-center justify-center self-center rounded-full text-gold ring-1 ring-gold/30 transition-colors hover:bg-gold/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
       >
         <NavigationArrow size={18} weight="light" aria-hidden="true" />
       </a>

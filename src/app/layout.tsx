@@ -76,8 +76,18 @@ export const metadata: Metadata = {
  * would tell Google that /stay is a duplicate of the home page.
  */
 
+/**
+ * viewportFit: "cover" lets the full-screen scenes run under the notch and the
+ * home indicator; everything pinned to a screen edge reads env(safe-area-inset-*)
+ * to stay clear of them. colorScheme declares the page light so the automatic
+ * dark mode some Android browsers apply to undeclared sites leaves the cream,
+ * sage and photographs alone. maximumScale and userScalable are deliberately
+ * not set: a guest reading an address on a small screen must still be able to
+ * pinch in.
+ */
 export const viewport: Viewport = {
   themeColor: "#f6f7f4",
+  colorScheme: "light",
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",

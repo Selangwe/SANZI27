@@ -32,6 +32,12 @@
   /* The couple's sage, the same green the dress code asks guests for */
   --color-sage: #9caf88;
   --color-wax: #7e2a2a;
+  /* The keyboard focus ring, and the one colour here chosen by measurement
+     rather than by eye: light enough to clear 3:1 against the cream page, dark
+     enough to clear it against the near-black acrylic scene. Sage is too pale
+     on cream and the deep gold too dark on black, so the ring sits between
+     them and stays visible wherever focus lands. */
+  --color-focus: #6a7a56;
 
   --font-display: var(--font-cormorant), "Cormorant Garamond", Georgia, serif;
   --font-tall: var(--font-instrument), "Instrument Serif", Georgia, serif;
@@ -45,7 +51,20 @@
   html {
     background: var(--color-cream);
     color: var(--color-ink);
-    -webkit-tap-highlight-color: transparent;
+    /* A faint sage wash when a finger lands on something, in place of Chrome's
+       blue. Written as rgba rather than color-mix(): the older Android browsers
+       many of our guests are on throw away a declaration they cannot parse, and
+       would hand us the stock blue back. */
+    -webkit-tap-highlight-color: rgba(156, 175, 136, 0.28);
+    /* Keep type at the size we set it. Left alone, mobile browsers inflate text
+       in a rotated phone and the invitation's proportions go with it. */
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+    /* Nothing on this page is meant to scroll sideways — the programme and
+       gallery rails carry their own overflow. `clip` rather than `hidden`
+       because hidden would make the page a scroll container and strand the
+       sticky opening cover. */
+    overflow-x: clip;
     scroll-behavior: smooth;
   }
 
@@ -55,6 +74,26 @@
     font-weight: 300;
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
+    /* A single unbroken string — an email address, a pasted map link — must not
+       be allowed to push a 320px screen sideways. */
+    overflow-wrap: break-word;
+  }
+
+  /* iOS zooms the page in when a focused field's text is under 16px, and does
+     not zoom back out afterwards. Tailwind's reset already has controls inherit
+     the body's 1rem; this states the floor out loud so it survives. */
+  input,
+  select,
+  textarea {
+    font-size: max(1rem, 1em);
+  }
+
+  /* One focus ring for the whole site, in the one colour that survives both the
+     cream page and the near-black acrylic scene (see --color-focus). Declared
+     here rather than per component so nothing can quietly lose it. */
+  :focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
   }
 
   html.scroll-locked,
@@ -66,6 +105,15 @@
 
   ::selection {
     background: var(--color-sand);
+  }
+
+  /* A guest who has asked for less motion should not be thrown down the page by
+     an anchor jump. The scenes animated in JS make their own arrangements with
+     useReducedMotion. */
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
   }
 }
 
@@ -90,14 +138,45 @@
       0 8px 28px rgba(10, 12, 10, 0.35);
   }
 
-  /* Small spaced capitals used for eyebrows and labels */
+  /* Small spaced capitals used for eyebrows and labels. The negative right
+     margin cancels the trailing letter-space the last character drags along:
+     without it the word sits a couple of pixels left of centre, and on a 320px
+     screen that same phantom space is what tips a long eyebrow into a second
+     line. */
   .eyebrow {
     font-family: var(--font-sans);
     font-size: 0.66rem;
     font-weight: 500;
     letter-spacing: 0.26em;
+    margin-right: -0.26em;
     text-transform: uppercase;
     color: var(--color-gold);
+  }
+
+  /* ── Section title ────────────────────────────────────────────────────────
+     Every section leads with this. The size used to step from 2.15rem to 3rem
+     at the sm breakpoint, which on phones meant one fixed size for everything
+     from a 320px Android to a 430px iPhone — cramped on the small one, timid on
+     the large. clamp() walks it up continuously instead: ~2.05rem at 320px,
+     2.15rem at the common 390px, and the full 3rem from about 900px, so the
+     desktop setting is exactly what it was. */
+  .section-title {
+    font-family: var(--font-display);
+    font-size: clamp(2.05rem, 1.5rem + 2.67vw, 3rem);
+    font-weight: 600;
+    line-height: 1.1;
+  }
+
+  /* The supporting line under a section title. Held to roughly 42 characters:
+     long enough not to look clipped on a desktop, short enough that a phone
+     reader's eye finds the next line. */
+  .section-subtitle {
+    max-width: 42ch;
+    margin-inline: auto;
+    font-size: 0.95rem;
+    line-height: 1.65;
+    color: var(--color-taupe);
+    text-wrap: pretty;
   }
 
   /* Radius rule: surfaces (cards, dialogs, photos) 1rem; controls (buttons,
@@ -123,13 +202,17 @@
   /* ── Programme canvas ─────────────────────────────────────────────────────
      A horizontally scrolled row of programme cards. The right padding is
      deliberately narrower than a card, so the next card is cut off by the
-     edge of the screen and reads as "there is more to swipe". */
+     edge of the screen and reads as "there is more to swipe".
+
+     The gutters also clear the notch: the rail runs the full width of the
+     screen, so in landscape on a notched phone the first card would otherwise
+     start underneath the cut-out. */
   .prog-track {
     scroll-snap-type: x proximity;
     scroll-behavior: smooth;
-    padding-left: max(1.5rem, calc((100vw - 72rem) / 2));
-    padding-right: 1.5rem;
-    scroll-padding-left: max(1.5rem, calc((100vw - 72rem) / 2));
+    padding-left: max(1.5rem, env(safe-area-inset-left), calc((100vw - 72rem) / 2));
+    padding-right: max(1.5rem, env(safe-area-inset-right));
+    scroll-padding-left: max(1.5rem, env(safe-area-inset-left), calc((100vw - 72rem) / 2));
   }
 
   /* Two programmes sharing one card (Civil | Traditional). On phones the group
@@ -205,7 +288,11 @@
     overflow-x: auto;
     scroll-snap-type: x proximity;
     scroll-behavior: smooth;
-    touch-action: pan-x pan-y;
+    overscroll-behavior-x: contain;
+    /* Deliberately no touch-action: pan-x pan-y here. It would stop a guest
+       pinching to zoom a photo inside the strip, which is the one gesture they
+       actually want on a small screen; overscroll-behavior-x already keeps a
+       horizontal overscroll from turning into the browser's back gesture. */
   }
   .gal-card {
     flex: 0 0 calc((100% - (var(--gal-visible) - 1) * var(--gal-gap)) / var(--gal-visible));
@@ -228,13 +315,18 @@
     }
   }
 
+  /* The side padding gives way on a narrow screen rather than letting a long
+     uppercase label — tracked out at 0.2em, so wider than it looks — push the
+     button past the 320px gutters; max-width is the backstop if it still does.
+     From about 470px up the padding is the full 1.75rem it always was. */
   .btn {
     display: inline-flex;
+    max-width: 100%;
     align-items: center;
     justify-content: center;
     gap: 0.5rem;
     min-height: 3rem;
-    padding: 0 1.75rem;
+    padding: 0 clamp(1.1rem, 6vw, 1.75rem);
     border-radius: 0.5rem;
     font-family: var(--font-sans);
     font-size: 0.7rem;
@@ -270,6 +362,14 @@
     opacity: 0.5;
     pointer-events: none;
   }
+  @media (prefers-reduced-motion: reduce) {
+    .btn {
+      transition: none;
+    }
+    .btn:active {
+      transform: none;
+    }
+  }
 
   .field {
     width: 100%;
@@ -280,18 +380,13 @@
     background: var(--color-ivory);
     font-size: 1rem; /* ≥16px stops iOS zooming on focus */
     color: var(--color-ink);
-    outline: none;
     transition: border-color 0.2s;
   }
+  /* The sage border says "you are typing here"; it deliberately does not
+     replace the focus ring, which `outline: none` used to remove — a sage
+     border alone is too quiet a signal for a keyboard user. */
   .field:focus {
     border-color: var(--color-sage);
-  }
-
-  .no-scrollbar {
-    scrollbar-width: none;
-  }
-  .no-scrollbar::-webkit-scrollbar {
-    display: none;
   }
 }
 
@@ -490,8 +585,12 @@
       inset 0 0 0 1px rgba(255, 255, 255, 0.16),
       inset 0 1px 0 rgba(255, 255, 255, 0.3),
       inset 0 -12px 34px rgba(0, 0, 0, 0.35);
-    -webkit-backdrop-filter: blur(1.5px);
-    backdrop-filter: blur(1.5px);
+    /* No backdrop-filter here on purpose. The card's own background is 90–94%
+       opaque over a flat near-black ground, so blurring what little shows
+       through changed nothing anyone could see — but it was recomputed every
+       frame while the open animation drives the card's geometry, which is the
+       most expensive thing a low-end phone was being asked to do. Put the two
+       blur(1.5px) declarations back if the glass ever sits over real detail. */
   }
   .acrylic-body {
     position: relative;

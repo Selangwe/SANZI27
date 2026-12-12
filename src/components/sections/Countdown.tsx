@@ -19,7 +19,7 @@ export function Countdown() {
 
   return (
     <Section id="countdown" className="bg-ivory">
-      <SectionHeading title={countdown.heading} />
+      <SectionHeading title={countdown.heading} subtitle={countdown.subtitle} />
 
       <div className="mt-14 grid items-center gap-14 md:grid-cols-2 md:gap-20">
         <Reveal>
@@ -55,8 +55,11 @@ function MonthCalendar({ dates }: { dates: readonly string[] }) {
   }, [year, month]);
 
   return (
-    <div className="card mx-auto w-full max-w-sm px-6 py-8">
-      <p className="text-center font-display text-3xl font-semibold text-ink">
+    // Narrower gutters on a phone: seven day columns have to share whatever is
+    // left inside the card, and on a 320px screen the wider padding squeezed
+    // them until the dates crowded each other.
+    <div className="card mx-auto w-full max-w-sm px-4 py-7 sm:px-6 sm:py-8">
+      <p className="text-center font-display text-2xl font-semibold text-ink sm:text-3xl">
         {MONTHS[month - 1]} {year}
       </p>
       <div className="mt-6 grid grid-cols-7 gap-y-2 text-center">
@@ -89,29 +92,51 @@ function MonthCalendar({ dates }: { dates: readonly string[] }) {
   );
 }
 
+/**
+ * The time left to the first ceremony.
+ *
+ * State is the whole number of seconds left rather than the clock: a tick that
+ * lands inside the same second stores the same number, React drops the render,
+ * and the four digits repaint once a second at most. The interval also stops
+ * itself once the day arrives, and a phone that sleeps or is put in the
+ * background resyncs on return instead of carrying on from a stale count.
+ */
 function Timer({ target }: { target: string }) {
   const targetMs = useMemo(() => new Date(target).getTime(), [target]);
-  const [now, setNow] = useState<number | null>(null);
+  const [left, setLeft] = useState<number | null>(null);
 
   useEffect(() => {
-    setNow(Date.now());
-    const id = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(id);
-  }, []);
+    const secondsLeft = () => Math.max(0, Math.ceil((targetMs - Date.now()) / 1000));
+    let id: ReturnType<typeof setInterval> | undefined;
+    const tick = () => {
+      const s = secondsLeft();
+      setLeft(s);
+      if (s === 0 && id !== undefined) clearInterval(id);
+    };
+    tick();
+    if (secondsLeft() > 0) id = setInterval(tick, 1000);
+    const resync = () => {
+      if (!document.hidden) tick();
+    };
+    document.addEventListener("visibilitychange", resync);
+    return () => {
+      if (id !== undefined) clearInterval(id);
+      document.removeEventListener("visibilitychange", resync);
+    };
+  }, [targetMs]);
 
-  const diff = now === null ? null : Math.max(0, targetMs - now);
   const parts =
-    diff === null
+    left === null
       ? null
       : {
-          Days: Math.floor(diff / 86_400_000),
-          Hours: Math.floor(diff / 3_600_000) % 24,
-          Minutes: Math.floor(diff / 60_000) % 60,
-          Seconds: Math.floor(diff / 1000) % 60,
+          Days: Math.floor(left / 86_400),
+          Hours: Math.floor(left / 3_600) % 24,
+          Minutes: Math.floor(left / 60) % 60,
+          Seconds: left % 60,
         };
 
-  if (diff === 0) {
-    return <p className="names text-5xl text-ink">Today&apos;s the day!</p>;
+  if (left === 0) {
+    return <p className="names text-[2.5rem] text-ink sm:text-5xl">Today&apos;s the day!</p>;
   }
 
   return (
@@ -120,7 +145,9 @@ function Timer({ target }: { target: string }) {
         const value = parts ? parts[label] : null;
         return (
           <div key={label} className="flex flex-col items-center px-1">
-            <span className="relative h-12 overflow-hidden font-display text-[2.6rem] font-medium leading-[3rem] tabular-nums text-gold sm:h-14 sm:text-5xl sm:leading-[3.5rem]">
+            {/* Four columns across a 320px screen give each about 70px, and
+                2.6rem digits over a widely tracked "Seconds" did not fit it */}
+            <span className="relative h-11 overflow-hidden font-display text-[2.3rem] font-medium leading-[2.75rem] tabular-nums text-gold sm:h-14 sm:text-5xl sm:leading-[3.5rem]">
               <AnimatePresence mode="popLayout" initial={false}>
                 <motion.span
                   key={value ?? "x"}
@@ -134,7 +161,9 @@ function Timer({ target }: { target: string }) {
                 </motion.span>
               </AnimatePresence>
             </span>
-            <span className="mt-2 text-[0.58rem] uppercase tracking-[0.25em] text-taupe">{label}</span>
+            <span className="mt-2 text-[0.55rem] uppercase tracking-[0.14em] text-taupe sm:text-[0.58rem] sm:tracking-[0.25em]">
+              {label}
+            </span>
           </div>
         );
       })}

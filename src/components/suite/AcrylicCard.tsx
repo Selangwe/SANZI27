@@ -59,7 +59,9 @@ export function AcrylicCard() {
 
 /** The client's crest artwork if present (public/invitation/crest.png), else the drawn one. */
 function CardCrest({ letter }: { letter: string }) {
-  const [missing, setMissing] = useState(false);
+  // An empty crestImage means the drawn crest is the intended artwork, so do
+  // not spend a 404 discovering that.
+  const [missing, setMissing] = useState(!wedding.card.acrylic.crestImage);
   return (
     <div className="relative aspect-[200/140] w-[calc(var(--u)*30)] shrink-0">
       {missing ? (
@@ -69,7 +71,10 @@ function CardCrest({ letter }: { letter: string }) {
           src={wedding.card.acrylic.crestImage}
           alt=""
           fill
-          sizes="240px"
+          // 30 --u wide, and --u is 1% of the card's width: about 120 CSS px on
+          // a phone held upright, 180 on a desktop. Saying 240 made phones
+          // fetch the 640-wide crest for a thumbnail-sized slot.
+          sizes="(min-width: 640px) 180px, 120px"
           className="object-contain"
           onError={() => setMissing(true)}
         />

@@ -9,6 +9,13 @@ type Props = {
   image: ImageAsset;
   /** next/image `sizes` hint — keeps phones from downloading desktop-sized photos */
   sizes?: string;
+  /**
+   * This photo is wanted now, not when it scrolls near. Next 16 deprecated the
+   * `priority` prop; the name is kept here because every section passes it,
+   * but it is sent on as `loading`/`fetchPriority` rather than a <head>
+   * preload — these slots are all inside client sections, so a preload link
+   * would only compete with the page's own CSS and JS on a slow connection.
+   */
   priority?: boolean;
   className?: string;
   imgClassName?: string;
@@ -43,7 +50,8 @@ export function ImageSlot({
           alt={image.alt}
           fill
           sizes={sizes}
-          priority={priority}
+          loading={priority ? "eager" : "lazy"}
+          fetchPriority={priority ? "high" : undefined}
           onLoad={() => setStatus("loaded")}
           onError={() => setStatus("error")}
           className={`object-cover transition-opacity duration-700 ${

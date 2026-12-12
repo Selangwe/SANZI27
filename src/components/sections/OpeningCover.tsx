@@ -1,6 +1,6 @@
 "use client";
 
-import { motion, useAnimate, useReducedMotion, useScroll, useTransform } from "framer-motion";
+import { motion, useAnimate, useInView, useReducedMotion, useScroll, useTransform } from "framer-motion";
 import { useEffect, useRef } from "react";
 import { wedding } from "@/content/wedding";
 import { InvitationCardFace } from "../envelope/InvitationCardFace";
@@ -19,21 +19,36 @@ export function OpeningCover({ revealed }: { revealed: boolean }) {
   const cardShade = useTransform(scrollYProgress, [0, 1], [0, 0.55]);
   const acrylic = wedding.card.style === "acrylic";
   const [cardScope, animate] = useAnimate();
+  const cardInView = useInView(cardScope, { amount: 0.3 });
 
-  // Every few seconds, light catches the acrylic card.
+  /*
+   * Every few seconds, light catches the acrylic card — but only while the
+   * card is actually on screen. The glare is a mix-blend-mode: screen band,
+   * which makes the compositor read the pixels behind it on every frame, and
+   * this loop never ends; left running it kept doing that for the whole visit,
+   * behind thirteen sections, draining a phone for nothing.
+   */
   useEffect(() => {
-    if (!acrylic || !revealed || reduce) return;
+    if (!acrylic || !revealed || reduce || !cardInView) return;
     const controls = animate(
       "[data-glare]",
       { x: ["-70%", "70%"] },
       { duration: 1.8, ease: [0.45, 0, 0.25, 1], delay: 0.8, repeat: Infinity, repeatDelay: 6 },
     );
     return () => controls.stop();
-  }, [acrylic, animate, reduce, revealed]);
+  }, [acrylic, animate, cardInView, reduce, revealed]);
 
   return (
-    <div ref={ref} className="relative">
-      <div className={`sticky top-0 h-[100dvh] overflow-hidden ${acrylic ? "bg-noir" : "paper"}`}>
+    /*
+     * svh, not dvh: svh is the viewport with the browser's toolbar showing, so
+     * the card is sized once and never clipped when iOS Safari's toolbar comes
+     * back. dvh changed with the toolbar, and because the card is a size
+     * container every one of its gold-foil lines was re-measured on the scroll
+     * frames where that happened. The backdrop carries the card's own colour,
+     * so the band svh leaves below it cannot be seen.
+     */
+    <div ref={ref} className={`relative ${acrylic ? "bg-noir" : "paper"}`}>
+      <div className="sticky top-0 h-[100svh] overflow-hidden">
         <motion.div ref={cardScope} className="absolute" style={{ inset: "var(--card-margin)", scale: cardScale }}>
           <InvitationCardFace />
         </motion.div>
@@ -71,23 +86,32 @@ function Cover({ revealed }: { revealed: boolean }) {
         variants={{ show: { transition: { staggerChildren: 0.25 } } }}
       >
         {[
-          <p key="d" className="font-display text-xl italic text-ivory/85">
+          <p key="d" className="on-photo font-display text-xl italic text-ivory/85">
             {wedding.event.shortDate}
           </p>,
-          <h1 key="n" className="mt-6 names text-[4.2rem] leading-[0.95] sm:text-8xl">
+          // A first name is one word and cannot wrap, so the size is capped
+          // against the viewport as well: at 4.2rem a longer name than these
+          // two would run off a 320 px screen. Above about 336 px nothing
+          // changes, so the design holds on every phone in normal use.
+          <h1 key="n" className="on-photo mt-6 names text-[min(4.2rem,20vw)] leading-[0.95] sm:text-8xl">
             {partnerOne.firstName}
             <span className="mx-3 block font-display text-3xl italic text-gold-soft sm:inline sm:text-5xl">&amp;</span>
             {partnerTwo.firstName}
           </h1>,
-          <p key="t" className="mt-6 font-display text-2xl font-light italic tracking-wide text-ivory/90 sm:text-3xl">
+          <p key="t" className="on-photo mt-6 font-display text-2xl font-light italic tracking-wide text-ivory/90 sm:text-3xl">
             {wedding.cover.tagline}
           </p>,
         ].map((child) => (
           <motion.div
             key={child.key}
+            // Opacity and travel only. This used to resolve a 6 px blur as
+            // well, three times over, on type up to 96 px — and a blur is the
+            // one filter no browser hands to the compositor, so each of those
+            // 1.2 s was the display face being re-rasterised every frame, on
+            // the first screen after the envelope. The arrival reads the same.
             variants={{
-              hidden: { opacity: 0, y: reduce ? 0 : 24, filter: reduce ? "blur(0px)" : "blur(6px)" },
-              show: { opacity: 1, y: 0, filter: "blur(0px)", transition: { duration: 1.2, ease: [0.22, 1, 0.36, 1] } },
+              hidden: { opacity: 0, y: reduce ? 0 : 24 },
+              show: { opacity: 1, y: 0, transition: { duration: 1.2, ease: [0.22, 1, 0.36, 1] } },
             }}
           >
             {child}

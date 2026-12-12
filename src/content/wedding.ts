@@ -115,13 +115,16 @@ export const wedding = {
     eyebrow: "You are cordially invited",
     tapHint: "Tap to open",
     /**
-     * Optional transparent PNGs for the black envelope. Until a file exists,
-     * that layer is drawn in code. See public/envelope/README.md for sizes.
+     * Optional transparent PNGs for the black envelope. Empty means "draw this
+     * layer in code", which is what guests see today: none of these files has
+     * been made yet, and naming one that is not there costs every guest a
+     * failed request on the very first screen. Drop a PNG in public/envelope
+     * (see its README for sizes) and put its path back here to use it.
      */
     images: {
-      body: "/envelope/noir-body.png",
-      flap: "/envelope/noir-flap.png",
-      seal: "/envelope/noir-crest.png",
+      body: "",
+      flap: "",
+      seal: "",
     },
   },
 
@@ -144,8 +147,12 @@ export const wedding = {
       place: "Bafoussam & Limbe",
       placeLines: ["Cameroon"],
       signature: "SANZI27",
-      /** Optional crest artwork (transparent PNG, about 10:7); a drawn gold crest is used until it exists */
-      crestImage: "/invitation/crest.png",
+      /**
+       * Optional crest artwork (transparent PNG, about 10:7). Empty means the
+       * drawn gold crest, which is what is on the card today — public/invitation
+       * is still empty, so a path here would only buy a 404.
+       */
+      crestImage: "",
     },
 
     /* Wording for the paper card */

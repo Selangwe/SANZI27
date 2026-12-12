@@ -10,8 +10,28 @@ import { Reveal } from "../ui/Reveal";
 import { SectionHeading } from "../ui/SectionHeading";
 
 const MINE_KEY = "wedding-gallery-mine";
-/** Longest edge a photo is shrunk to before it leaves the phone */
-const MAX_EDGE = 2000;
+/**
+ * Longest edge a photo is shrunk to before it leaves the phone. The full-size
+ * view is capped at 1800px by Cloudinary's FULL transform, so anything larger
+ * than this is paid for out of a guest's data bundle and then thrown away.
+ */
+const MAX_EDGE = 1600;
+/** Give up on one photo after this long, so a dead connection cannot wedge the button */
+const UPLOAD_TIMEOUT_MS = 180_000;
+
+/**
+ * A srcSet of the same photo at several widths.
+ *
+ * Cloudinary's transformation sits in the delivery path, so the width it was
+ * built with can simply be rewritten. It matters here: a card in the strip is
+ * about 145 CSS px on a 320px phone, where the listing's 640px square is four
+ * times the pixels needed and every one of them is billed to a data bundle.
+ * (It belongs beside THUMB in lib/cloudinary.ts, which the API route shares.)
+ */
+function srcSetFor(url: string, widths: number[]) {
+  if (!/\bw_\d+,h_\d+\b/.test(url)) return undefined;
+  return widths.map((w) => url.replace(/\bw_\d+,h_\d+\b/, "w_" + w + ",h_" + w) + " " + w + "w").join(", ");
+}
 
 /**
  * The guests' photo wall, after the client's blueprint: a camera button that
@@ -32,9 +52,18 @@ export function Gallery() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [progress, setProgress] = useState<number | null>(null);
+  /** "2 of 5" while a batch goes up, so a guest can see it is still moving */
+  const [stage, setStage] = useState("");
   const [name, setName] = useState("");
   const [open, setOpen] = useState<number | null>(null);
-  const fileInput = useRef<HTMLInputElement>(null);
+  // Two pickers: "Add photos" opens the library, "Take a photo" opens the
+  // camera. One input cannot do both — `capture` on it would take the library
+  // away on Android, and without `capture` no phone goes straight to the camera.
+  const libraryInput = useRef<HTMLInputElement>(null);
+  const cameraInput = useRef<HTMLInputElement>(null);
+  /** The request in flight, so Cancel can let go of a stalled upload */
+  const request = useRef<XMLHttpRequest | null>(null);
+  const abandoned = useRef(false);
 
   // Photos this guest added, from this device, shown until the listing has them
   useEffect(() => setMine(readLocal<GalleryPhoto[]>(MINE_KEY) ?? []), []);
@@ -67,54 +96,86 @@ export function Gallery() {
   const listed = new Set(photos.map((p) => p.id));
   const all = [...mine.filter((p) => !listed.has(p.id)), ...photos];
 
-  async function upload(files: FileList | null) {
+  // The wall starts at `hideBefore`: anything older stays in Cloudinary but is
+  // not shown. The listing route hands over everything carrying the tag, so the
+  // cut is applied here, where this device's own uploads are merged in as well.
+  const since = gallery.hideBefore ? Date.parse(gallery.hideBefore) : NaN;
+  const visible = Number.isNaN(since) ? all : all.filter((p) => Date.parse(p.at) >= since);
+
+  /** Lets go of a stalled upload — a guest on a dying signal is not stuck with it */
+  function stop() {
+    abandoned.current = true;
+    request.current?.abort();
+    setError("Upload stopped.");
+  }
+
+  async function upload(files: FileList | null, input: HTMLInputElement | null) {
     if (!files?.length) return;
     setError("");
 
     if (!gallery.cloudName || !gallery.uploadPreset) {
       setConfigured(false);
+      if (input) input.value = "";
       return;
     }
 
     const picked = Array.from(files);
     const added: GalleryPhoto[] = [];
+    abandoned.current = false;
 
-    for (let i = 0; i < picked.length; i++) {
-      const file = picked[i];
+    // Whatever happens below — a throw, a timeout, a guest pressing Cancel —
+    // the finally clause gives the button and the picker back.
+    try {
+      for (let i = 0; i < picked.length; i++) {
+        if (abandoned.current) break;
+        const file = picked[i];
 
-      if (!file.type.startsWith("image/")) {
-        setError(file.name + " isn't an image — please pick a photo.");
-        continue;
+        if (!file.type.startsWith("image/")) {
+          setError(file.name + " isn't an image — please pick a photo.");
+          continue;
+        }
+        if (file.size > gallery.maxFileMb * 1024 * 1024) {
+          setError(file.name + " is larger than " + gallery.maxFileMb + "MB.");
+          continue;
+        }
+
+        setStage(picked.length > 1 ? i + 1 + " of " + picked.length : "");
+
+        try {
+          const body = new FormData();
+          body.append("file", await shrink(file));
+          body.append("upload_preset", gallery.uploadPreset);
+          body.append("tags", gallery.tag);
+          const by = name.trim().replace(/[|=]/g, " ").slice(0, 60);
+          if (by) body.append("context", "by=" + by);
+
+          const asset = await post(
+            "https://api.cloudinary.com/v1_1/" + gallery.cloudName + "/image/upload",
+            body,
+            // One bar across the whole batch, so picking five photos reads as one upload
+            (pct) => setProgress(Math.round(((i + pct / 100) / picked.length) * 100)),
+            (xhr) => (request.current = xhr),
+          );
+          added.push(toPhoto(gallery.cloudName, asset, by));
+        } catch (err) {
+          if (abandoned.current) break;
+          // Cloudinary's wording ("Upload preset not found"…) means nothing to a
+          // guest, so it goes to the console and they get a plain sentence.
+          console.error("[gallery] upload failed", err);
+          setError(
+            err instanceof Error && err.message === "timeout"
+              ? "That photo is taking too long to send — please try again where the signal is better."
+              : "That upload didn't go through — please try again.",
+          );
+        }
       }
-      if (file.size > gallery.maxFileMb * 1024 * 1024) {
-        setError(file.name + " is larger than " + gallery.maxFileMb + "MB.");
-        continue;
-      }
-
-      try {
-        const body = new FormData();
-        body.append("file", await shrink(file));
-        body.append("upload_preset", gallery.uploadPreset);
-        body.append("tags", gallery.tag);
-        const by = name.trim().replace(/[|=]/g, " ").slice(0, 60);
-        if (by) body.append("context", "by=" + by);
-
-        const asset = await post(
-          "https://api.cloudinary.com/v1_1/" + gallery.cloudName + "/image/upload",
-          body,
-          // One bar across the whole batch, so picking five photos reads as one upload
-          (pct) => setProgress(Math.round(((i + pct / 100) / picked.length) * 100)),
-        );
-        added.push(toPhoto(gallery.cloudName, asset, by));
-      } catch (err) {
-        // Cloudinary's wording ("Upload preset not found"…) means nothing to a
-        // guest, so it goes to the console and they get a plain sentence.
-        console.error("[gallery] upload failed", err);
-        setError("That upload didn't go through — please try again.");
-      }
+    } finally {
+      request.current = null;
+      setProgress(null);
+      setStage("");
+      if (input) input.value = "";
     }
 
-    setProgress(null);
     if (added.length) {
       const next = [...added, ...mine].slice(0, 40);
       setMine(next);
@@ -122,61 +183,88 @@ export function Gallery() {
       // Pick the listing up again shortly, once Cloudinary's cache has turned over
       setTimeout(() => void load(), 60_000);
     }
-    if (fileInput.current) fileInput.current.value = "";
   }
 
   return (
     <section id="gallery" className="paper relative px-6 py-24 sm:py-32">
       <div className="mx-auto w-full max-w-5xl">
-        <SectionHeading title={gallery.heading} />
-        <Reveal className="mx-auto mt-6 max-w-lg text-center">
-          <p className="font-display text-lg italic leading-relaxed text-stone">{gallery.subtitle}</p>
-        </Reveal>
+        <SectionHeading title={gallery.heading} subtitle={gallery.subtitle} />
 
-        {/* Camera button, and the name attached to whatever this guest adds */}
+        {/* The two pickers, and the name attached to whatever this guest adds */}
         <Reveal className="mt-10 flex flex-col items-center gap-3 sm:flex-row sm:justify-center">
           <input
-            ref={fileInput}
+            ref={libraryInput}
             type="file"
             accept="image/*"
             multiple
             className="sr-only"
-            onChange={(e) => void upload(e.target.files)}
+            onChange={(e) => void upload(e.target.files, e.target)}
+          />
+          <input
+            ref={cameraInput}
+            type="file"
+            accept="image/*"
+            capture="environment"
+            className="sr-only"
+            onChange={(e) => void upload(e.target.files, e.target)}
           />
           <button
             type="button"
-            onClick={() => fileInput.current?.click()}
+            onClick={() => libraryInput.current?.click()}
             disabled={progress !== null}
-            className="btn btn-solid w-full sm:w-auto"
+            className="btn btn-solid w-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold sm:w-auto"
+          >
+            <ImageSquare size={18} weight="light" aria-hidden="true" />
+            {progress !== null ? "Sending… " + progress + "%" : gallery.uploadLabel}
+          </button>
+          <button
+            type="button"
+            onClick={() => cameraInput.current?.click()}
+            disabled={progress !== null}
+            className="btn btn-outline w-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold sm:w-auto"
           >
             <Camera size={18} weight="light" aria-hidden="true" />
-            {progress !== null ? "Uploading… " + progress + "%" : gallery.uploadLabel}
+            Take a photo
           </button>
           <label className="w-full sm:w-56">
             <span className="sr-only">{gallery.nameLabel}</span>
             <input
+              type="text"
               value={name}
               onChange={(e) => setName(e.target.value.slice(0, 60))}
               placeholder={gallery.nameLabel}
               autoComplete="name"
-              className="field text-center sm:text-left"
+              autoCapitalize="words"
+              enterKeyHint="done"
+              maxLength={60}
+              className="field text-center text-base sm:text-left"
             />
           </label>
         </Reveal>
 
         {progress !== null && (
-          <div
-            className="mx-auto mt-4 h-1 max-w-sm overflow-hidden rounded-full bg-sand/70"
-            role="progressbar"
-            aria-valuenow={progress}
-            aria-valuemin={0}
-            aria-valuemax={100}
-            aria-label="Upload progress"
-          >
+          <div className="mx-auto mt-4 flex max-w-sm items-center gap-3">
             <div
-              className="h-full rounded-full bg-sage transition-[width] duration-200"
-              style={{ width: progress + "%" }}
-            />
+              className="h-1.5 flex-1 overflow-hidden rounded-full bg-sand/70"
+              role="progressbar"
+              aria-valuenow={progress}
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-label="Upload progress"
+            >
+              <div
+                className="h-full rounded-full bg-sage transition-[width] duration-200"
+                style={{ width: progress + "%" }}
+              />
+            </div>
+            {stage && <span className="shrink-0 text-xs text-taupe">{stage}</span>}
+            <button
+              type="button"
+              onClick={stop}
+              className="-mr-2 flex min-h-11 shrink-0 items-center px-2 text-[0.62rem] uppercase tracking-[0.2em] text-stone underline decoration-sand underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
+            >
+              Cancel
+            </button>
           </div>
         )}
 
@@ -193,10 +281,10 @@ export function Gallery() {
             </p>
           </Reveal>
         ) : (
-          <Strip photos={all} loading={loading} emptyLabel={gallery.emptyLabel} onOpen={setOpen} />
+          <Strip photos={visible} loading={loading} emptyLabel={gallery.emptyLabel} onOpen={setOpen} />
         )}
 
-        {configured && all.length > 0 && (
+        {configured && visible.length > 0 && (
           <p className="mt-6 text-center text-[0.62rem] uppercase tracking-[0.25em] text-taupe">{gallery.viewLabel}</p>
         )}
 
@@ -213,8 +301,8 @@ export function Gallery() {
       </div>
 
       <AnimatePresence>
-        {open !== null && all[open] && (
-          <Lightbox photos={all} index={open} onIndex={setOpen} onClose={() => setOpen(null)} />
+        {open !== null && visible[open] && (
+          <Lightbox photos={visible} index={open} onIndex={setOpen} onClose={() => setOpen(null)} />
         )}
       </AnimatePresence>
     </section>
@@ -329,7 +417,7 @@ function Card({ photo, index, onOpen }: { photo: GalleryPhoto; index: number; on
       ref={ref}
       type="button"
       onClick={() => onOpen(index)}
-      className="gal-card group text-left"
+      className="gal-card group rounded-xl text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
       style={{
         opacity: shown ? 1 : 0,
         transform: shown ? "none" : "translateY(14px) scale(0.97)",
@@ -342,10 +430,15 @@ function Card({ photo, index, onOpen }: { photo: GalleryPhoto; index: number; on
       <div className="overflow-hidden rounded-xl bg-linen">
         <div className="aspect-square overflow-hidden">
           {/* A plain img: Cloudinary already serves a sized, f_auto/q_auto file,
-              so putting Next's optimiser in front of it would only re-encode it. */}
+              so putting Next's optimiser in front of it would only re-encode it
+              (and next/image would need this host in next.config's
+              remotePatterns, which it is not in). The srcSet is what keeps a
+              phone off the 640px crop it does not need — see widthsOf. */}
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={photo.thumb}
+            srcSet={srcSetFor(photo.thumb, [240, 360, 480, 640])}
+            sizes="(max-width: 40rem) 45vw, (max-width: 64rem) 31vw, 19vw"
             alt={photo.by ? "Photo shared by " + photo.by : "Photo shared by a guest"}
             loading="lazy"
             decoding="async"
@@ -410,7 +503,9 @@ function Lightbox({
 
   return (
     <motion.div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-ink/80 p-4 backdrop-blur-sm"
+      // A solid backdrop, not a blurred one: a full-screen backdrop-filter is
+      // one of the surest ways to drop frames on a mid-range Android.
+      className="fixed inset-0 z-50 flex items-center justify-center bg-ink/92 p-4"
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
@@ -423,8 +518,10 @@ function Lightbox({
       <motion.img
         key={photo.id}
         src={photo.full}
+        srcSet={srcSetFor(photo.full, [720, 1080, 1440, 1800])}
+        sizes="100vw"
         alt={photo.by ? "Photo shared by " + photo.by : "Photo shared by a guest"}
-        className="max-h-[82vh] max-w-full rounded-xl object-contain shadow-[0_30px_80px_-40px_rgba(0,0,0,0.9)]"
+        className="max-h-[82dvh] max-w-full rounded-xl object-contain shadow-[0_30px_80px_-40px_rgba(0,0,0,0.9)]"
         initial={{ scale: 0.92, opacity: 0 }}
         animate={{ scale: 1, opacity: 1 }}
         exit={{ scale: 0.95, opacity: 0 }}
@@ -441,7 +538,7 @@ function Lightbox({
         type="button"
         onClick={onClose}
         aria-label="Close"
-        className="absolute right-4 top-4 flex h-11 w-11 items-center justify-center rounded-full bg-ivory/10 text-ivory"
+        className="absolute right-4 top-[max(1rem,env(safe-area-inset-top))] flex h-12 w-12 items-center justify-center rounded-full bg-ivory/15 text-ivory focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ivory"
       >
         <X size={18} weight="light" aria-hidden="true" />
       </button>
@@ -466,8 +563,10 @@ function StepButton({ side, onClick }: { side: "left" | "right"; onClick: () => 
         onClick();
       }}
       aria-label={side === "right" ? "Next photo" : "Previous photo"}
-      className={`absolute top-1/2 hidden h-12 w-12 -translate-y-1/2 items-center justify-center rounded-full bg-ivory/10 text-ivory sm:flex ${
-        side === "right" ? "right-4" : "left-4"
+      // Shown on phones too: there is no keyboard there, and closing the photo
+      // to open the next one was the only way through the wall.
+      className={`absolute top-1/2 flex h-12 w-12 -translate-y-1/2 items-center justify-center rounded-full bg-ivory/15 text-ivory focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ivory ${
+        side === "right" ? "right-2 sm:right-4" : "left-2 sm:left-4"
       }`}
     >
       <Caret size={20} weight="light" aria-hidden="true" />
@@ -552,7 +651,10 @@ function useDragScroll(ref: React.RefObject<HTMLDivElement | null>, reduce: bool
  */
 async function shrink(file: File): Promise<Blob | File> {
   try {
-    const bitmap = await createImageBitmap(file);
+    // imageOrientation: a phone writes a portrait photo as landscape pixels with
+    // an EXIF rotation beside them, and a bitmap decoded without this lands in
+    // the gallery on its side.
+    const bitmap = await createImageBitmap(file, { imageOrientation: "from-image" });
     const scale = Math.min(1, MAX_EDGE / Math.max(bitmap.width, bitmap.height));
     if (scale === 1) {
       bitmap.close();
@@ -570,19 +672,31 @@ async function shrink(file: File): Promise<Blob | File> {
     ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
     bitmap.close();
 
-    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.86));
-    return blob ?? file;
+    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.82));
+    // Only if it actually helped: a small photo re-encoded can come out larger
+    return blob && blob.size < file.size ? blob : file;
   } catch {
     return file;
   }
 }
 
-/** POST with upload progress — fetch cannot report it, XMLHttpRequest can. */
-function post(url: string, body: FormData, onProgress: (pct: number) => void) {
+/**
+ * POST with upload progress — fetch cannot report it, XMLHttpRequest can.
+ * `register` hands the request back so a guest can cancel it, and the timeout
+ * makes sure a connection that simply stops answering ends by itself.
+ */
+function post(
+  url: string,
+  body: FormData,
+  onProgress: (pct: number) => void,
+  register: (xhr: XMLHttpRequest) => void,
+) {
   return new Promise<{ public_id: string; format: string; version: number; width?: number; height?: number }>(
     (resolve, reject) => {
       const xhr = new XMLHttpRequest();
+      register(xhr);
       xhr.open("POST", url);
+      xhr.timeout = UPLOAD_TIMEOUT_MS;
       xhr.upload.onprogress = (e) => {
         if (e.lengthComputable) onProgress((e.loaded / e.total) * 100);
       };
@@ -596,6 +710,8 @@ function post(url: string, body: FormData, onProgress: (pct: number) => void) {
         }
       };
       xhr.onerror = () => reject(new Error("Upload failed — please check your connection."));
+      xhr.ontimeout = () => reject(new Error("timeout"));
+      xhr.onabort = () => reject(new Error("aborted"));
       xhr.send(body);
     },
   );

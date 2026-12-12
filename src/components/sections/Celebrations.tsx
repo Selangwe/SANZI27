@@ -20,13 +20,15 @@ export function Celebrations() {
 
   return (
     <Section id="celebrations" className="bg-ivory">
-      <SectionHeading title={celebrations.heading} />
+      <SectionHeading title={celebrations.heading} subtitle={celebrations.subtitle} />
 
       <div className="mt-14 space-y-20">
         {celebrations.cities.map(({ city, days }) => (
           <div key={city}>
             <Reveal className="text-center">
-              <p className="names text-6xl leading-none text-ink">{city}</p>
+              {/* "Bafoussam" is one unbreakable word: at text-6xl it was as wide
+                  as the whole column on a 320px screen, with nowhere to wrap */}
+              <p className="names text-[2.75rem] leading-none text-ink sm:text-6xl">{city}</p>
               <p className="mt-2 text-[0.62rem] uppercase tracking-[0.3em] text-taupe">Cameroon</p>
             </Reveal>
 
@@ -35,7 +37,9 @@ export function Celebrations() {
                 <div key={day.date}>
                   <Reveal className="flex items-center gap-4">
                     <span className="h-px flex-1 bg-sand" />
-                    <p className="font-display text-lg font-semibold text-gold">{day.label}</p>
+                    {/* "Saturday, 20 February 2027" between two rules: at text-lg
+                        it squeezed them to a few pixels each on a phone */}
+                    <p className="font-display text-[0.95rem] font-semibold text-gold sm:text-lg">{day.label}</p>
                     <span className="h-px flex-1 bg-sand" />
                   </Reveal>
 
@@ -65,7 +69,7 @@ export function Celebrations() {
 function EventCard({ event: e, delay }: { event: CelebrationEvent; delay: number }) {
   return (
     <Reveal delay={delay} className="card flex flex-col px-6 py-7 sm:px-8">
-      <h3 className="font-display text-[1.7rem] font-semibold leading-tight text-ink">{e.name}</h3>
+      <h3 className="font-display text-[1.45rem] font-semibold leading-tight text-ink sm:text-[1.7rem]">{e.name}</h3>
 
       <div className="mt-4 space-y-2 text-[0.95rem] text-ink/80">
         <p className="flex items-start gap-2.5">

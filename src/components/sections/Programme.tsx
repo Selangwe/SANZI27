@@ -55,7 +55,7 @@ export function Programme() {
       className="paper relative flex min-h-[100svh] flex-col justify-center overflow-hidden py-16 sm:py-20"
     >
       <div className="mx-auto w-full max-w-5xl px-6">
-        <SectionHeading title={programme.heading} />
+        <SectionHeading title={programme.heading} subtitle={programme.subtitle} />
       </div>
 
       <Track groups={programme.groups} label={programme.heading} />
@@ -76,50 +76,112 @@ function Track({ groups, label }: { groups: readonly Group[]; label: string }) {
   const [atStart, setAtStart] = useState(true);
   const [atEnd, setAtEnd] = useState(false);
 
+  /**
+   * Where each card starts in the track's own scroll coordinates, how far the
+   * track can scroll, and the scroll padding the snap positions allow for.
+   *
+   * Taking these needs layout, which forces the browser to reflow — doing it on
+   * every scroll event is what makes a swipe stutter on a mid-range Android, so
+   * they are measured once per layout change and the scroll handler reads only
+   * `scrollLeft`. Offsets come from getBoundingClientRect rather than
+   * offsetLeft because from md up a two-part group is itself a positioned card,
+   * so its halves' offsetLeft is measured against the group, not the track.
+   */
+  const stops = useRef<{ left: number; group: number }[]>([]);
+  const max = useRef(0);
+  const pad = useRef(0);
+
+  const measure = useCallback(() => {
+    const el = ref.current;
+    if (!el) return;
+    max.current = el.scrollWidth - el.clientWidth;
+    pad.current = parseFloat(getComputedStyle(el).scrollPaddingLeft) || 0;
+    const origin = el.getBoundingClientRect().left - el.scrollLeft;
+    // Cards carry data-group. display: contents leaves the phone group wrapper
+    // boxless, and from md up a group is tagged alongside its two halves — so
+    // keep the first, leftmost tag for each group and skip the rest.
+    const seen = new Set<number>();
+    const next: { left: number; group: number }[] = [];
+    for (const card of el.querySelectorAll<HTMLElement>("[data-group]")) {
+      if (!card.offsetWidth) continue;
+      const group = Number(card.dataset.group ?? 0);
+      if (seen.has(group)) continue;
+      seen.add(group);
+      next.push({ left: card.getBoundingClientRect().left - origin, group });
+    }
+    stops.current = next;
+  }, []);
+
   const sync = useCallback(() => {
     const el = ref.current;
     if (!el) return;
-    const max = el.scrollWidth - el.clientWidth;
-    setAtStart(el.scrollLeft < 8);
-    setAtEnd(el.scrollLeft > max - 8);
-
-    // Cards carry data-group. On phones a two-part group splits into one card
-    // per part, so several cards can share a group index — that is fine, the
-    // dots track groups either way.
-    // display: contents leaves the phone group wrapper boxless; skip those
-    const cards = Array.from(el.querySelectorAll<HTMLElement>("[data-group]")).filter((c) => c.offsetWidth > 0);
-    const groups = cards.map((c) => Number(c.dataset.group ?? 0));
-    let nearest = 0;
+    const x = el.scrollLeft;
+    const end = x > max.current - 8;
+    setAtStart(x < 8);
+    setAtEnd(end);
+    if (!stops.current.length) return;
+    let nearest = stops.current[0].group;
     let best = Infinity;
-    cards.forEach((card, i) => {
-      const d = Math.abs(card.offsetLeft - el.offsetLeft - el.scrollLeft);
+    for (const stop of stops.current) {
+      const d = Math.abs(stop.left - pad.current - x);
       if (d < best) {
         best = d;
-        nearest = groups[i];
+        nearest = stop.group;
       }
-    });
+    }
     // At the far end the last card is fully in view even on wide screens, so
     // light its dot rather than the one still nearest the left edge.
-    setActive(el.scrollLeft > max - 8 && groups.length ? groups[groups.length - 1] : nearest);
+    setActive(end ? stops.current[stops.current.length - 1].group : nearest);
   }, []);
 
-  useEffect(() => {
-    sync();
-    window.addEventListener("resize", sync);
-    return () => window.removeEventListener("resize", sync);
+  // A native scroll fires faster than the phone paints, so coalesce to one
+  // reading per frame.
+  const frame = useRef(0);
+  const onScroll = useCallback(() => {
+    if (frame.current) return;
+    frame.current = requestAnimationFrame(() => {
+      frame.current = 0;
+      sync();
+    });
   }, [sync]);
 
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const remeasure = () => {
+      measure();
+      sync();
+    };
+    remeasure();
+    // A ResizeObserver catches rotation, the Android address bar coming and
+    // going, and any reflow that changes the track's box — a resize listener
+    // alone misses the last of those. Older Android browsers have no such
+    // observer, so they keep the listener.
+    const observer = typeof ResizeObserver === "function" ? new ResizeObserver(remeasure) : null;
+    if (observer) observer.observe(el);
+    else window.addEventListener("resize", remeasure);
+    return () => {
+      if (observer) observer.disconnect();
+      else window.removeEventListener("resize", remeasure);
+      if (frame.current) cancelAnimationFrame(frame.current);
+    };
+  }, [measure, sync]);
+
+  // No `behavior` on either of these: left to the default, the scroll follows
+  // the track's CSS scroll-behavior, which globals.css turns off for guests who
+  // have asked for less motion. Passing "smooth" here would animate regardless.
   const nudge = (dir: 1 | -1) => {
     const el = ref.current;
     if (!el) return;
-    el.scrollBy({ left: dir * el.clientWidth * 0.8, behavior: "smooth" });
+    el.scrollBy({ left: dir * el.clientWidth * 0.8 });
   };
 
   const goTo = (i: number) => {
     const el = ref.current;
     if (!el) return;
-    const card = el.querySelector<HTMLElement>('[data-group="' + i + '"]');
-    if (card) el.scrollTo({ left: card.offsetLeft - el.offsetLeft, behavior: "smooth" });
+    measure();
+    const stop = stops.current.find((s) => s.group === i);
+    if (stop) el.scrollTo({ left: Math.max(0, stop.left - pad.current) });
   };
 
   return (
@@ -127,7 +189,7 @@ function Track({ groups, label }: { groups: readonly Group[]; label: string }) {
       <div className="prog-mask">
         <div
           ref={ref}
-          onScroll={sync}
+          onScroll={onScroll}
           tabIndex={0}
           role="region"
           aria-label={label}
@@ -168,21 +230,29 @@ function Track({ groups, label }: { groups: readonly Group[]; label: string }) {
       </div>
 
       {/* Affordances, so the cut-off card reads as "there is more" */}
-      <div className="mx-auto mt-5 flex w-full max-w-5xl items-center justify-center gap-6 px-6">
+      <div className="mx-auto mt-5 flex w-full max-w-5xl items-center justify-center gap-2 px-6 sm:gap-5">
         <Arrow dir={-1} onClick={() => nudge(-1)} disabled={atStart} />
-        <div className="flex items-center gap-2.5">
+        <div className="flex items-center">
           {groups.map((group, i) => (
+            // The dot itself is 8px tall, so the button around it carries a 44px
+            // square of hit area instead — a thumb should not have to find the
+            // pill. The padding is also what spaces the dots apart.
             <button
               key={group.id}
               type="button"
               onClick={() => goTo(i)}
               aria-label={"Go to programme " + (i + 1) + " of " + groups.length}
               aria-current={i === active}
-              className={
-                "h-2 rounded-full transition-all duration-300 " +
-                (i === active ? "w-6 bg-gold" : "w-2 bg-sand hover:bg-gold-soft")
-              }
-            />
+              className="group flex h-11 w-11 items-center justify-center"
+            >
+              <span
+                aria-hidden="true"
+                className={
+                  "h-2 rounded-full transition-all duration-300 " +
+                  (i === active ? "w-6 bg-gold" : "w-2 bg-sand group-hover:bg-gold-soft")
+                }
+              />
+            </button>
           ))}
         </div>
         <Arrow dir={1} onClick={() => nudge(1)} disabled={atEnd} />
@@ -199,7 +269,7 @@ function Arrow({ dir, onClick, disabled }: { dir: 1 | -1; onClick: () => void; d
       onClick={onClick}
       disabled={disabled}
       aria-label={dir === 1 ? "Next programme" : "Previous programme"}
-      className="flex h-10 w-10 items-center justify-center rounded-full border border-sand bg-ivory text-gold transition-all duration-300 hover:border-gold hover:bg-gold hover:text-ivory disabled:pointer-events-none disabled:opacity-30"
+      className="flex h-11 w-11 items-center justify-center rounded-full border border-sand bg-ivory text-gold transition-all duration-300 hover:border-gold hover:bg-gold hover:text-ivory disabled:pointer-events-none disabled:opacity-30"
     >
       <Caret size={16} weight="light" aria-hidden="true" />
     </button>
