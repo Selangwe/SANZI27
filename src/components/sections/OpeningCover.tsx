@@ -80,18 +80,28 @@ function Cover({ revealed }: { revealed: boolean }) {
          * fixed to the photograph and not to the frame: the hero zooms from
          * 1.15 to 1 across the whole scroll, and a fade pinned to the section
          * would have crept up the couple while the picture slid out from under
-         * it. It is darkest around 83% of the height, where the bride's legs
-         * fall against white drapes — the one place this very bright frame
-         * gives the names below it nothing to sit on. A peak of 0.20 ink is
-         * meant to be felt rather than seen, and the stops ease off again
-         * before the bottom edge so the darkest part never reads as a band.
+         * it. The whole lower half of this frame is white — drapes, his suit,
+         * her dress — so the names had nothing to sit on and were thinning
+         * out against it.
+         *
+         * The weight is placed where the type actually is, which is higher up
+         * than the picture suggests: the names block is pinned 22dvh from the
+         * bottom, so it runs from about 46% to 78% of the height. An earlier
+         * fade peaked at 85%, below the text, which is why it read as barely
+         * any change at all. This one is already at 0.26 by 60% and 0.44 by
+         * 75%, so the shade sits behind the letters rather than under them,
+         * and tops out at 0.52 just below the last line.
+         *
+         * It still starts from nothing at 30% and eases off before the bottom
+         * edge, so there is no edge anywhere in it — the couple stay fully
+         * lit, and the dark is only ever read as the foot of the picture.
          */}
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-0"
           style={{
             backgroundImage:
-              "linear-gradient(to bottom, rgba(18,20,19,0) 0%, rgba(18,20,19,0) 52%, rgba(18,20,19,0.03) 62%, rgba(18,20,19,0.08) 70%, rgba(18,20,19,0.14) 77%, rgba(18,20,19,0.19) 82%, rgba(18,20,19,0.20) 85%, rgba(18,20,19,0.17) 93%, rgba(18,20,19,0.15) 100%)",
+              "linear-gradient(to bottom, rgba(18,20,19,0) 0%, rgba(18,20,19,0) 30%, rgba(18,20,19,0.06) 42%, rgba(18,20,19,0.16) 52%, rgba(18,20,19,0.26) 60%, rgba(18,20,19,0.36) 68%, rgba(18,20,19,0.44) 75%, rgba(18,20,19,0.50) 82%, rgba(18,20,19,0.52) 88%, rgba(18,20,19,0.48) 94%, rgba(18,20,19,0.45) 100%)",
           }}
         />
       </motion.div>
