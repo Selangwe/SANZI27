@@ -75,6 +75,25 @@ function Cover({ revealed }: { revealed: boolean }) {
     >
       <motion.div className="absolute inset-0" style={{ scale: imageScale }}>
         <ImageSlot image={wedding.cover.image} tone="dark" labelAt="top" priority={revealed} />
+        {/*
+         * The fade rides inside the scaling wrapper, not outside it, so it is
+         * fixed to the photograph and not to the frame: the hero zooms from
+         * 1.15 to 1 across the whole scroll, and a fade pinned to the section
+         * would have crept up the couple while the picture slid out from under
+         * it. It is darkest around 83% of the height, where the bride's legs
+         * fall against white drapes — the one place this very bright frame
+         * gives the names below it nothing to sit on. A peak of 0.20 ink is
+         * meant to be felt rather than seen, and the stops ease off again
+         * before the bottom edge so the darkest part never reads as a band.
+         */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0"
+          style={{
+            backgroundImage:
+              "linear-gradient(to bottom, rgba(18,20,19,0) 0%, rgba(18,20,19,0) 52%, rgba(18,20,19,0.03) 62%, rgba(18,20,19,0.08) 70%, rgba(18,20,19,0.14) 77%, rgba(18,20,19,0.19) 82%, rgba(18,20,19,0.20) 85%, rgba(18,20,19,0.17) 93%, rgba(18,20,19,0.15) 100%)",
+          }}
+        />
       </motion.div>
       <div className="absolute inset-0 bg-gradient-to-b from-ink/30 via-ink/10 to-ink/70" />
 
