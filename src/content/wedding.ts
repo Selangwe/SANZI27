@@ -272,7 +272,7 @@ export const wedding = {
     chapters: [
       {
         title: "Our Story",
-        image: { src: "/images/story-1.jpg", alt: "Sandra and Arnold", label: "Our Story photo" },
+        images: [{ src: "/images/story-1.jpg", alt: "Sandra and Arnold", label: "Our Story photo" }],
         paragraphs: [
           "It began simply — a hello that turned into hours of talking, a connection that felt like coming home.",
           "We didn’t know then that a chance conversation would become the start of everything. We laughed, we shared dreams, and slowly, beautifully, we became each other’s favourite story.",
@@ -282,7 +282,10 @@ export const wedding = {
       },
       {
         title: "The Proposal",
-        image: { src: "/images/story-2.jpg", alt: "Arnold on one knee with the ring, proposing to Sandra by the sea", label: "The Proposal photo" },
+        images: [
+          { src: "/images/story-2.jpg", alt: "Arnold on one knee with the ring, proposing to Sandra by the sea", label: "The Proposal photo" },
+          { src: "/images/story-2b.jpg", alt: "The gold engagement ring, three diamonds across its band, in its box beside the date 01/11/2020", label: "The Proposal ring photo" },
+        ],
         paragraphs: [
           "Then came that magical day, by the sea. The ocean stretched wide and bright before us, the sun scattering diamonds across the water, and the palms stirring in a soft, warm breeze — as if the whole morning had been set out just for us.",
           "We walked out along the boardwalk above the sand, the waves keeping their gentle time below us. And there, with all that blue glowing behind him and the sea singing its quiet song, he reached into his pocket and went down on one knee — and asked me to be his wife.",
@@ -293,7 +296,10 @@ export const wedding = {
       },
       {
         title: "How He Changed My Engagement Ring",
-        image: { src: "/images/story-3.jpg", alt: "Arnold kissing Sandra on a riverside deck by Tower Bridge, her ringed hand raised to her chin", label: "The Rings photo" },
+        images: [
+          { src: "/images/story-3.jpg", alt: "Sandra seated in a long black dress with the new diamond ring on her hand, Arnold standing beside her in a white jacket", label: "The Rings photo" },
+          { src: "/images/story-3b.jpg", alt: "The new engagement ring, a halo of diamonds around a solitaire, in its wooden box", label: "The new ring photo" },
+        ],
         paragraphs: [
           "As we stepped into planning our wedding, my heart began to dream of something more — something bright and new, fitting for the fresh, beautiful life we were about to build together. Like a bride stepping into her forever, I found myself longing for a ring as radiant as the love we had grown into.",
           "And so, he gave me the most wonderful surprise: a new ring, breathtaking beyond anything I could have imagined. Diamonds catching the light like stars fallen to earth — sparkling, brilliant, enchanting — the most beautiful ring my eyes had ever beheld.",
@@ -303,7 +309,7 @@ export const wedding = {
       },
       {
         title: "The Next Chapter",
-        image: { src: "/images/story-4.jpg", alt: "Sandra and Arnold in traditional Cameroonian dress", label: "The Next Chapter photo" },
+        images: [{ src: "/images/story-4.jpg", alt: "Sandra and Arnold in traditional Cameroonian dress", label: "The Next Chapter photo" }],
         paragraphs: [
           "And now, this is our next chapter — the one we have been dreaming of.",
           "Hand in hand, we stand at the threshold of our forever. We have laughed, we have hoped, we have chosen each other again and again — and now we are ready to vow our lives as one. Not just for the magical moments, but for all the days ahead: waking side by side, building our dreams, sharing kindness, and watching our love grow stronger with every passing year.",
@@ -311,7 +317,7 @@ export const wedding = {
           "We would be so honoured to have you beside us as we say I do — to witness this moment, to share our joy, and to celebrate the beautiful, brilliant life we are about to begin.",
         ],
       },
-    ] satisfies { title: string; image: ImageAsset; paragraphs: string[] }[],
+    ] satisfies { title: string; images: ImageAsset[]; paragraphs: string[] }[],
   },
 
   /* ── 4b. The interlude ──────────────────────────────────────── */
@@ -322,11 +328,18 @@ export const wedding = {
    * and `caption` and nothing else moves.
    */
   interlude: {
-    image: {
-      src: "/images/interlude.jpg",
-      alt: "Arnold kissing Sandra’s forehead beneath a floral arch, by candlelight",
-      label: "Interlude photo",
-    } satisfies ImageAsset,
+    images: [
+      {
+        src: "/images/interlude.jpg",
+        alt: "Arnold kissing Sandra’s forehead beneath a floral arch, by candlelight",
+        label: "Interlude photo",
+      },
+      {
+        src: "/images/interlude-2.jpg",
+        alt: "Arnold kissing Sandra on a riverside deck by Tower Bridge, her ringed hand raised to her chin",
+        label: "Interlude photo 2",
+      },
+    ] satisfies ImageAsset[],
     quote: "we chose each other",
     caption: "Sandra & Arnold",
   },

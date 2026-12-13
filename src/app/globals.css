@@ -530,6 +530,60 @@
     }
   }
 
+  /* ── A photo rail ─────────────────────────────────────────────────────────
+     Where a chapter has more than one photograph they are laid side by side in
+     the frame the single photograph used to fill, and a guest swipes along
+     them. The frame's width, shape, corner and shadow are untouched: a rail of
+     one photograph is pixel for pixel the old slot, which is what keeps the
+     three rails on this site — the proposal, the rings and the interlude —
+     reading as one idea and not as three galleries.
+
+     Snapping is mandatory and the slides are exactly the width of the track,
+     so a swipe always lands on a photograph rather than between two. The
+     browser's own inertia does the scrolling; nothing here animates position,
+     which is why it stays smooth on a phone.
+
+     --rail-t is how far a slide is from the middle of the track, 0 at rest and
+     1 a full track away, written by the component on every scroll frame. The
+     photograph in front sits at its full size while the ones either side of it
+     stand back a little and dim — the "one comes forward, the other goes back"
+     the client asked for. It is a scale and an opacity, both of which the
+     compositor handles, so the effect costs nothing to drag. */
+  .rail-track {
+    display: flex;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scroll-behavior: smooth;
+    overscroll-behavior-x: contain;
+    /* Deliberately no touch-action here, for the same reason as the guest
+       strip: it would cost a guest the pinch-to-zoom on a photograph, and
+       overscroll-behavior-x already keeps a swipe past the last photograph
+       from turning into the browser's back gesture. */
+  }
+  .rail-slide {
+    --rail-t: 0;
+    flex: 0 0 100%;
+    scroll-snap-align: center;
+  }
+  .rail-photo {
+    scale: calc(1 - 0.07 * var(--rail-t));
+    opacity: calc(1 - 0.45 * var(--rail-t));
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    /* A guest who asked for less motion still swipes the rail — they simply
+       get the jump rather than the glide, and every photograph at its own
+       full size. The component stops writing --rail-t as well, so these two
+       are a floor and not a fight. */
+    .rail-track {
+      scroll-behavior: auto;
+    }
+    .rail-photo {
+      scale: 1;
+      opacity: 1;
+    }
+  }
+
   .field {
     width: 100%;
     min-height: 3rem;

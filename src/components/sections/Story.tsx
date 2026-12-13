@@ -4,7 +4,7 @@ import { CaretDown } from "@phosphor-icons/react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { useState } from "react";
 import { wedding } from "@/content/wedding";
-import { ImageSlot } from "../ui/ImageSlot";
+import { PhotoRail } from "../ui/PhotoRail";
 import { Reveal } from "../ui/Reveal";
 import { Section } from "../ui/Section";
 import { SectionHeading } from "../ui/SectionHeading";
@@ -35,7 +35,7 @@ export function Story() {
 function Chapter({
   index,
   title,
-  image,
+  images,
   paragraphs,
 }: (typeof wedding.story.chapters)[number] & { index: number }) {
   const reduce = useReducedMotion();
@@ -86,21 +86,25 @@ function Chapter({
           flip ? "md:col-start-1" : "md:col-start-2"
         }`}
       >
-        <div className="relative aspect-[4/5] overflow-hidden rounded-2xl shadow-[0_24px_50px_-30px_rgba(18,20,19,0.38)]">
-          {/* The frame is 24rem in the md column and, below 640px, 78% of the
-              column it sits in (.photo-frame) — the client asked for smaller
-              pictures on a phone, so a chapter is a heading, a photograph and
-              the opening of the prose in one view rather than a screen of
-              picture. The column is 100vw less the Section gutters, which are
-              1.25rem a side below 400px and 1.5rem above, so the frame is
-              78vw − 31px, then 78vw − 37px, until 78% of it reaches the 384px
-              cap at about 540px. Asking for more than that is a phone
-              downloading for a frame it will not draw. */}
-          <ImageSlot
-            image={image}
-            sizes="(max-width: 399px) calc(78vw - 31px), (max-width: 540px) calc(78vw - 37px), 384px"
-          />
-        </div>
+        {/* One photograph or several, the frame does not change: the rail
+            is the old 4:5 slot with the pictures laid side by side inside it,
+            so the two chapters the client gave a second photograph to sit
+            exactly where the other two sit. A guest swipes, or taps a dot.
+
+            The frame is 24rem in the md column and, below 640px, 78% of the
+            column it sits in (.photo-frame) — the client asked for smaller
+            pictures on a phone, so a chapter is a heading, a photograph and
+            the opening of the prose in one view rather than a screen of
+            picture. The column is 100vw less the Section gutters, which are
+            1.25rem a side below 400px and 1.5rem above, so the frame is
+            78vw − 31px, then 78vw − 37px, until 78% of it reaches the 384px
+            cap at about 540px. Asking for more than that is a phone
+            downloading for a frame it will not draw. */}
+        <PhotoRail
+          images={images}
+          label={title}
+          sizes="(max-width: 399px) calc(78vw - 31px), (max-width: 540px) calc(78vw - 37px), 384px"
+        />
       </Reveal>
 
       <div className={flip ? "md:col-start-2 md:row-start-2" : "md:col-start-1 md:row-start-2"}>

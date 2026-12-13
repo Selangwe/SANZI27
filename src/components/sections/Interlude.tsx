@@ -1,18 +1,19 @@
 "use client";
 
-import { motion, useReducedMotion, useScroll, useTransform } from "framer-motion";
+import { useReducedMotion, useScroll, useTransform } from "framer-motion";
 import { useRef } from "react";
 import { wedding } from "@/content/wedding";
-import { ImageSlot } from "../ui/ImageSlot";
+import { PhotoRail } from "../ui/PhotoRail";
 import { Reveal } from "../ui/Reveal";
 
 /**
  * The pause between the story and the practical half of the invitation.
  *
  * Everything above this is romance and everything below it is dates, venues and
- * dress codes, so the page goes dark for one screen and holds a single
- * photograph. It is the only band besides the opening cover on ink, which is
- * what makes a guest slow down here: the grain of the story section stops, the
+ * dress codes, so the page goes dark for one screen and holds the couple's own
+ * photographs — one frame, swiped through, the same rail the story chapters
+ * use. It is the only band besides the opening cover on ink, which is what
+ * makes a guest slow down here: the grain of the story section stops, the
  * white of the countdown has not started yet.
  *
  * Three things do the work, and none of them appear anywhere else on the site:
@@ -84,22 +85,32 @@ export function Interlude() {
               the client asked for smaller pictures on a phone, and a full-width
               photograph here would undo the pause the band exists for. */}
           <div className="relative mx-auto w-[78%] max-w-[21rem] md:w-full">
+            {/* The hairline takes its height from the same aspect ratios the
+                photograph does, rather than from the wrapper: the rail puts a
+                row of dots under the frame, and a plain h-full would stretch
+                this line down past the picture to enclose them too. */}
             <span
               aria-hidden="true"
-              className="pointer-events-none absolute -right-3 -top-3 h-full w-full rounded-2xl border border-gold-soft/45 sm:-right-4 sm:-top-4"
+              className="pointer-events-none absolute -right-3 -top-3 aspect-[4/5] w-full rounded-2xl border border-gold-soft/45 sm:-right-4 sm:-top-4 md:aspect-[3/4]"
             />
-            {/* The file is cut 4:5, so a phone frames it exactly as delivered;
-                the wider 3:4 window on a desktop takes its three percent off
-                the sides, which is backdrop, not faces. */}
-            <div className="relative aspect-[4/5] overflow-hidden rounded-2xl md:aspect-[3/4]">
-              <motion.div className="absolute inset-0" style={{ scale: imageScale }}>
-                <ImageSlot
-                  image={interlude.image}
-                  tone="dark"
-                  sizes="(min-width: 768px) 21rem, 78vw"
-                />
-              </motion.div>
-            </div>
+            {/* The files are cut 4:5, so a phone frames them exactly as
+                delivered; the wider 3:4 window on a desktop takes its three
+                percent off the sides, which is backdrop, not faces.
+
+                No shadow: this is the one band on ink, and nothing here has
+                ever cast one. The scroll-linked settle is handed to the rail
+                as the photographs' own transform, so it still plays on
+                whichever picture a guest is looking at, exactly as it did when
+                there was only the one. */}
+            <PhotoRail
+              images={interlude.images}
+              label={interlude.quote}
+              tone="dark"
+              shadow={false}
+              aspectClassName="aspect-[4/5] md:aspect-[3/4]"
+              innerStyle={{ scale: imageScale }}
+              sizes="(min-width: 768px) 21rem, 78vw"
+            />
           </div>
         </Reveal>
       </div>
