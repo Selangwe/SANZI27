@@ -293,7 +293,7 @@ export const wedding = {
       },
       {
         title: "How He Changed My Engagement Ring",
-        image: { src: "/images/story-3.jpg", alt: "Sandra seated with Arnold standing behind her", label: "The Rings photo" },
+        image: { src: "/images/story-3.jpg", alt: "Arnold kissing Sandra on a riverside deck by Tower Bridge, her ringed hand raised to her chin", label: "The Rings photo" },
         paragraphs: [
           "As we stepped into planning our wedding, my heart began to dream of something more — something bright and new, fitting for the fresh, beautiful life we were about to build together. Like a bride stepping into her forever, I found myself longing for a ring as radiant as the love we had grown into.",
           "And so, he gave me the most wonderful surprise: a new ring, breathtaking beyond anything I could have imagined. Diamonds catching the light like stars fallen to earth — sparkling, brilliant, enchanting — the most beautiful ring my eyes had ever beheld.",
