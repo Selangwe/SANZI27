@@ -35,6 +35,7 @@ export function Rsvp() {
     const payload = {
       attending: choice === "accept",
       name: String(form.get("name") ?? "").trim(),
+      invitedBy: String(form.get("invitedBy") ?? "").trim(),
       phone: String(form.get("phone") ?? "").trim(),
       email: String(form.get("email") ?? "").trim(),
       guests: Number(form.get("guests") ?? 1),
@@ -139,6 +140,18 @@ export function Rsvp() {
                           placeholder="Your name"
                         />
                       </Field>
+                      <Field label="Who did you receive your invitation from?">
+                        <input
+                          name="invitedBy"
+                          type="text"
+                          required
+                          autoCapitalize="words"
+                          enterKeyHint="next"
+                          maxLength={120}
+                          className="field text-base"
+                          placeholder="The name of whoever invited you"
+                        />
+                      </Field>
                       <Field label="Phone or WhatsApp (optional)">
                         {/* type=tel brings up the keypad rather than the alphabet */}
                         <input
@@ -170,7 +183,7 @@ export function Rsvp() {
                       </Field>
                       {choice === "accept" && (
                         <>
-                          <Field label="Number of guests (including you)">
+                          <Field label="Number of guests">
                             <select name="guests" className="field font-sans text-base" defaultValue="1">
                               {Array.from({ length: rsvp.maxGuests }, (_, i) => (
                                 <option key={i + 1} value={i + 1}>
@@ -265,6 +278,7 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
 function whatsappLink(r: {
   attending: boolean;
   name: string;
+  invitedBy: string;
   phone: string;
   email: string;
   guests: number;
@@ -275,8 +289,9 @@ function whatsappLink(r: {
   return waLink(rsvp.whatsapp, [
     `RSVP · ${couple.weddingName}\n`,
     `Name: ${r.name}`,
+    r.invitedBy && `Invited by: ${r.invitedBy}`,
     `Reply: ${r.attending ? rsvp.acceptLabel : rsvp.declineLabel}`,
-    r.attending && `Guests (incl. me): ${r.guests}`,
+    r.attending && `Guests: ${r.guests}`,
     r.attending && r.dietary && `Dietary: ${r.dietary}`,
     r.phone && `Phone: ${r.phone}`,
     r.email && `Email: ${r.email}`,

@@ -12,14 +12,18 @@ export async function POST(request: Request) {
 
   const attending = data.attending === true;
   const name = cleanString(data.name, 120);
+  const invitedBy = cleanString(data.invitedBy, 120);
   const guests = attending ? Math.min(Math.max(Number(data.guests) || 1, 1), wedding.rsvp.maxGuests) : 0;
 
   if (!name) return NextResponse.json({ error: "Please tell us your name." }, { status: 400 });
+  if (!invitedBy)
+    return NextResponse.json({ error: "Please tell us who you received your invitation from." }, { status: 400 });
 
   try {
     await forwardToWebhook(process.env.RSVP_WEBHOOK_URL, "rsvp", {
       attending,
       name,
+      invitedBy,
       guests,
       phone: cleanString(data.phone, 40),
       email: cleanString(data.email, 200),
