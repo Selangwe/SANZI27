@@ -724,6 +724,9 @@ export const wedding = {
     declineLabel: "Regretfully Declines",
     /** Max number of guests a single reply can include (incl. the guest) */
     maxGuests: 4,
+    /** The celebrations a guest ticks when they accept; leave [] to hide the question */
+    sessionsLabel: "Which session will you attend?",
+    sessions: ["Limbe", "Bafoussam", "BBQ"],
     /** Replies open WhatsApp with the details filled in, addressed to this number (international format, digits only) */
     whatsapp: "447729468739",
     submitLabel: "Send reply on WhatsApp",

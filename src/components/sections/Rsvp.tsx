@@ -39,6 +39,7 @@ export function Rsvp() {
       phone: String(form.get("phone") ?? "").trim(),
       email: String(form.get("email") ?? "").trim(),
       guests: Number(form.get("guests") ?? 1),
+      sessions: form.getAll("sessions").map(String),
       dietary: String(form.get("dietary") ?? "").trim(),
       message: String(form.get("message") ?? "").trim(),
     };
@@ -192,6 +193,29 @@ export function Rsvp() {
                               ))}
                             </select>
                           </Field>
+                          {rsvp.sessions.length > 0 && (
+                            <fieldset className="block">
+                              <legend className="mb-1.5 block text-[0.7rem] uppercase tracking-[0.2em] text-stone">
+                                {rsvp.sessionsLabel}
+                              </legend>
+                              <div className="space-y-2">
+                                {rsvp.sessions.map((session) => (
+                                  <label
+                                    key={session}
+                                    className="flex min-h-12 cursor-pointer items-center gap-3 rounded-lg border border-sand bg-ivory px-4 font-sans text-base text-ink transition-colors duration-200 hover:border-stone has-[:focus-visible]:border-sage"
+                                  >
+                                    <input
+                                      type="checkbox"
+                                      name="sessions"
+                                      value={session}
+                                      className="size-4 shrink-0 accent-cocoa focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
+                                    />
+                                    {session}
+                                  </label>
+                                ))}
+                              </div>
+                            </fieldset>
+                          )}
                           <Field label="Dietary requirements">
                             <input
                               name="dietary"
@@ -282,6 +306,7 @@ function whatsappLink(r: {
   phone: string;
   email: string;
   guests: number;
+  sessions: string[];
   dietary: string;
   message: string;
 }) {
@@ -292,6 +317,7 @@ function whatsappLink(r: {
     r.invitedBy && `Invited by: ${r.invitedBy}`,
     `Reply: ${r.attending ? rsvp.acceptLabel : rsvp.declineLabel}`,
     r.attending && `Guests: ${r.guests}`,
+    r.attending && r.sessions.length > 0 && `Sessions: ${r.sessions.join(", ")}`,
     r.attending && r.dietary && `Dietary: ${r.dietary}`,
     r.phone && `Phone: ${r.phone}`,
     r.email && `Email: ${r.email}`,

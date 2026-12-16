@@ -14,6 +14,9 @@ export async function POST(request: Request) {
   const name = cleanString(data.name, 120);
   const invitedBy = cleanString(data.invitedBy, 120);
   const guests = attending ? Math.min(Math.max(Number(data.guests) || 1, 1), wedding.rsvp.maxGuests) : 0;
+  const sessions = Array.isArray(data.sessions)
+    ? wedding.rsvp.sessions.filter((session) => (data.sessions as unknown[]).includes(session))
+    : [];
 
   if (!name) return NextResponse.json({ error: "Please tell us your name." }, { status: 400 });
   if (!invitedBy)
@@ -25,6 +28,7 @@ export async function POST(request: Request) {
       name,
       invitedBy,
       guests,
+      sessions: attending ? sessions : [],
       phone: cleanString(data.phone, 40),
       email: cleanString(data.email, 200),
       dietary: cleanString(data.dietary),
