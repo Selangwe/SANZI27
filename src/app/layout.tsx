@@ -36,9 +36,22 @@ const playfair = Playfair_Display({
   display: "swap",
 });
 
+/**
+ * The body sans, loaded as a variable font: no `weight` array.
+ *
+ * Asking for `weight: ["300", "400", "500"]` broke `next build` outright —
+ * Turbopack failed all 9 Jost faces with "next/font/google queries have
+ * exactly one entry", because Google serves one static file per subset for
+ * all three weights and the duplicate URLs collide in the font import map.
+ * Omitting `weight` requests the wght 100..900 axis instead, which is one
+ * file per subset by design and resolves cleanly.
+ *
+ * It also fixes the typography: the site sets font-semibold in ~21 places,
+ * a weight the old three-weight list never loaded, so the browser was
+ * synthesising it. The axis covers 600 for real.
+ */
 const jost = Jost({
   subsets: ["latin"],
-  weight: ["300", "400", "500"],
   variable: "--font-jost",
   display: "swap",
 });
