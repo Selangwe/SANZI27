@@ -367,12 +367,12 @@ export const wedding = {
               {
                 id: "court",
                 name: "Court Wedding",
-                venue: "Bafoussam Urban Council",
+                venue: "Club 2014 beside Interne Ministériel",
                 time: "1:30 PM",
                 /** For the calendar file; leave "" for an all-day entry */
                 start: "2027-02-16T13:30:00+01:00",
                 end: "2027-02-16T16:30:00+01:00",
-                mapsQuery: "Bafoussam Urban Council, Bafoussam, Cameroon",
+                mapsQuery: "Club 2014, Bafoussam, Cameroon",
                 colours: "80% black and 20% a touch of sage green",
                 swatches: [
                   { name: "Black", hex: "#141414", share: 80 },
