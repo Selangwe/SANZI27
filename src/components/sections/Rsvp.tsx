@@ -24,7 +24,27 @@ export function Rsvp() {
   const { rsvp } = wedding;
   const [choice, setChoice] = useState<Choice | null>(null);
   const [saved, setSaved] = useState<Saved | null>(null);
+  const [name, setName] = useState("");
+  // One field per attendee: the list is resized by the guest-count select, and
+  // entry 0 mirrors the full name above until the guest edits it themselves.
+  const [guestNames, setGuestNames] = useState<string[]>([""]);
+  const [firstNameEdited, setFirstNameEdited] = useState(false);
   const reduce = useReducedMotion();
+  const guests = guestNames.length;
+
+  function changeGuests(count: number) {
+    setGuestNames((prev) => Array.from({ length: count }, (_, i) => prev[i] ?? ""));
+  }
+
+  function changeName(value: string) {
+    setName(value);
+    if (!firstNameEdited) setGuestNames((prev) => [value, ...prev.slice(1)]);
+  }
+
+  function changeGuestName(index: number, value: string) {
+    if (index === 0) setFirstNameEdited(true);
+    setGuestNames((prev) => prev.map((entry, i) => (i === index ? value : entry)));
+  }
 
   useEffect(() => setSaved(readLocal<Saved>(STORAGE_KEY)), []);
 
@@ -32,13 +52,20 @@ export function Rsvp() {
     e.preventDefault();
     if (!choice) return;
     const form = new FormData(e.currentTarget);
+    const names = guestNames.map((entry) => entry.trim());
+
+    // required + pattern already stop empty and blank-only fields in the
+    // browser; this is the same guard for anything that gets past them.
+    if (choice === "accept" && names.some((entry) => !entry)) return;
+
     const payload = {
       attending: choice === "accept",
       name: String(form.get("name") ?? "").trim(),
       invitedBy: String(form.get("invitedBy") ?? "").trim(),
       phone: String(form.get("phone") ?? "").trim(),
       email: String(form.get("email") ?? "").trim(),
-      guests: Number(form.get("guests") ?? 1),
+      guests,
+      guestNames: choice === "accept" ? names : [],
       sessions: form.getAll("sessions").map(String),
       dietary: String(form.get("dietary") ?? "").trim(),
       message: String(form.get("message") ?? "").trim(),
@@ -133,6 +160,8 @@ export function Rsvp() {
                           name="name"
                           type="text"
                           required
+                          value={name}
+                          onChange={(e) => changeName(e.target.value)}
                           autoComplete="name"
                           autoCapitalize="words"
                           enterKeyHint="next"
@@ -185,7 +214,12 @@ export function Rsvp() {
                       {choice === "accept" && (
                         <>
                           <Field label="Number of guests">
-                            <select name="guests" className="field font-sans text-base" defaultValue="1">
+                            <select
+                              name="guests"
+                              className="field font-sans text-base"
+                              value={guests}
+                              onChange={(e) => changeGuests(Number(e.target.value))}
+                            >
                               {Array.from({ length: rsvp.maxGuests }, (_, i) => (
                                 <option key={i + 1} value={i + 1}>
                                   {i + 1}
@@ -193,6 +227,39 @@ export function Rsvp() {
                               ))}
                             </select>
                           </Field>
+                          <fieldset className="block">
+                            <legend className="mb-1.5 block text-[0.7rem] uppercase tracking-[0.2em] text-stone">
+                              Guest names
+                            </legend>
+                            <p className="mb-3 font-display text-sm italic text-stone">
+                              {guests === 1
+                                ? "Please give the full name of the guest attending."
+                                : `Please give the full name of each of the ${guests} guests attending, yourself included.`}
+                            </p>
+                            <div className="space-y-4">
+                              {guestNames.map((entry, i) => (
+                                <Field key={i} label={`Guest ${i + 1} – Full name`}>
+                                  <input
+                                    name="guestNames"
+                                    type="text"
+                                    required
+                                    // A name that is only spaces clears required
+                                    // but is still no name at all.
+                                    pattern={String.raw`.*\S.*`}
+                                    title="Please enter this guest's full name."
+                                    value={entry}
+                                    onChange={(e) => changeGuestName(i, e.target.value)}
+                                    autoComplete="off"
+                                    autoCapitalize="words"
+                                    enterKeyHint={i === guests - 1 ? "done" : "next"}
+                                    maxLength={120}
+                                    className="field text-base"
+                                    placeholder={`Guest ${i + 1} full name`}
+                                  />
+                                </Field>
+                              ))}
+                            </div>
+                          </fieldset>
                           {rsvp.sessions.length > 0 && (
                             <fieldset className="block">
                               <legend className="mb-1.5 block text-[0.7rem] uppercase tracking-[0.2em] text-stone">
@@ -306,6 +373,7 @@ function whatsappLink(r: {
   phone: string;
   email: string;
   guests: number;
+  guestNames: string[];
   sessions: string[];
   dietary: string;
   message: string;
@@ -317,6 +385,9 @@ function whatsappLink(r: {
     r.invitedBy && `Invited by: ${r.invitedBy}`,
     `Reply: ${r.attending ? rsvp.acceptLabel : rsvp.declineLabel}`,
     r.attending && `Guests: ${r.guests}`,
+    r.attending &&
+      r.guestNames.length > 0 &&
+      r.guestNames.map((guestName, i) => `  ${i + 1}. ${guestName}`).join("\n"),
     r.attending && r.sessions.length > 0 && `Sessions: ${r.sessions.join(", ")}`,
     r.attending && r.dietary && `Dietary: ${r.dietary}`,
     r.phone && `Phone: ${r.phone}`,
